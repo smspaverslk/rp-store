@@ -1,27 +1,51 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="icon" type="image/svg+xml" href="logo.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"><script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script></head><body><div id="hdr"></div>
-<main><div class="row tabs"><button id="t1" class="on" onclick="tab(1)">Products</button><button id="t2" onclick="tab(2)">Orders</button></div><br>
-<div id="p1"><div class="card"><b id="ft">Add product</b><input type="hidden" id="id">
-<div class="row"><input id="n" placeholder="Name"><input id="p" type="number" placeholder="Price (Rs.)"></div>
-<div class="row"><input id="c" placeholder="Category"><input id="s" type="number" placeholder="Stock"></div>
-<input id="img" placeholder="Image URL (optional, https://...)"><input id="d" placeholder="Description (optional)">
-<label><input type="checkbox" id="a" checked style="width:auto"> Visible in shop</label><br><br>
-<button onclick="save()">Save product</button> <button class="alt" onclick="clr()">Clear</button></div><br><div id="pl"></div></div>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="icon" type="image/png" href="/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/style.css"><script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script></head><body><div id="hdr"></div>
+<main><div class="row tabs"><button id="t1" class="on" onclick="tab(1)">Products</button><button id="t2" onclick="tab(2)">Orders</button></div>
+<div id="p1"><div class="card"><h2 id="ft" style="font-size:18px">Add product</h2><input type="hidden" id="id">
+<div class="row"><div><label>Product name</label><input id="n"></div><div><label>Price (Rs.)</label><input id="pr" type="number" min="0"></div><div><label>Stock</label><input id="st" type="number" min="0"></div></div>
+<div class="row"><div><label>Category</label><input id="c" list="cl"><datalist id="cl"></datalist></div><div><label>SKU</label><input id="sku" disabled placeholder="Generated automatically when you save"></div></div>
+<label>Description</label><textarea id="d" rows="4" placeholder="What is this product? Materials, sizes, warranty, what is in the box..."></textarea>
+<label>Key attributes (one per line, like  Weight: 300g)</label><textarea id="sp" rows="3" placeholder="Weight: 300g&#10;Colour: Black"></textarea>
+<label>Photos (the first one is the main photo)</label><div class="ups" id="ups"></div>
+<label class="drop"><input type="file" id="fl" accept="image/*" multiple hidden onchange="addFiles(this.files)"><span id="dropi"></span><span>Choose photos from your phone or computer (up to 8)</span></label>
+<label>Image links (optional, one per line, https://...)</label><textarea id="lk" rows="2"></textarea>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="a" checked style="width:auto;margin:0"> Visible in the shop</label><br>
+<button id="sv" onclick="save()">Save product</button> <button class="alt" onclick="clr()">Clear</button></div>
+<div id="pl" style="margin-top:18px"></div></div>
 <div id="p2" style="display:none"><div id="ol"></div></div></main>
-<script type="module" src="js/app.js"></script><script type="module">
-const u=await ready;if(!u||!ISADMIN){alert('Admins only');location.href='index.html'}
-let PL=[],OL=[];
-window.tab=n=>{p1.style.display=n==1?'':'none';p2.style.display=n==2?'':'none';t1.className=n==1?'on':'';t2.className=n==2?'on':'';if(n==2)loadO()};
-async function loadP(){PL=await api('/api/admin/products');pl.innerHTML=PL.map((p,i)=>`<div class="card line"><span><b>${esc(p.n)}</b> — ${money(p.p)}<br><span class="mu">${esc(p.c)} · stock ${p.stock} ${p.active?'':'· HIDDEN'}</span></span><span><button class="alt" onclick="edit(${i})">Edit</button> <button class="alt" onclick="del('${p.id}')">Delete</button></span></div>`).join('')||'<p class="mu">No products</p>'}
-window.edit=i=>{const p=PL[i];id.value=p.id;n.value=p.n;window.p.value=p.p;c.value=p.c;s.value=p.stock;img.value=p.img;d.value=p.desc;a.checked=p.active;ft.textContent='Edit product';scrollTo(0,0)};
-window.clr=()=>{[id,n,window.p,c,s,img,d].forEach(x=>x.value='');a.checked=true;ft.textContent='Add product'};
-window.save=async()=>{try{await api('/api/admin/products',{method:'POST',body:{id:id.value||undefined,n:n.value,p:window.p.value,c:c.value,stock:s.value,img:img.value,desc:d.value,active:a.checked}});toast('Saved ✓');clr();loadP()}catch(x){toast(x.message)}};
-window.del=async i=>{if(!confirm('Delete this product?'))return;try{await api('/api/admin/products/'+i,{method:'DELETE'});loadP()}catch(x){toast(x.message)}};
+<script type="module" src="/js/app.js"></script><script type="module">
+const u=await ready;if(!u||!ISADMIN){alert('Admins only');location.href='/index.html'}
+const $=i=>document.getElementById(i);
+let PL=[],OL=[],IMG=[];
+$('dropi').innerHTML=I('upload',18);
+window.tab=n=>{$('p1').style.display=n==1?'':'none';$('p2').style.display=n==2?'':'none';$('t1').className=n==1?'on':'';$('t2').className=n==2?'on':'';if(n==2)loadO()};
+/* ---- photos: compress in the browser, upload on save ---- */
+const shrink=f=>new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const k=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);let q=.84,o=c.toDataURL('image/jpeg',q);while(o.length>1100000&&q>.4){q-=.12;o=c.toDataURL('image/jpeg',q)}res(o)};im.src=r.result};r.readAsDataURL(f)});
+const draw=()=>{$('ups').innerHTML=IMG.map((m,i)=>`<div class="im${i?'':' m'}"><img src="${esc(m.u||m.data)}" alt=""><button class="x" onclick="rmImg(${i})" aria-label="Remove photo">${I('x',14)}</button>${i?`<button class="s" onclick="mainImg(${i})" title="Make main photo" aria-label="Make main photo">${I('star',13)}</button>`:''}</div>`).join('')};
+window.rmImg=i=>{IMG.splice(i,1);draw()};
+window.mainImg=i=>{IMG.unshift(IMG.splice(i,1)[0]);draw()};
+window.addFiles=async fs=>{for(const f of [...fs]){if(IMG.length>=8){toast('Maximum 8 photos');break}try{IMG.push({data:await shrink(f)})}catch(e){toast('Could not read '+f.name)}}$('fl').value='';draw()};
+/* ---- products ---- */
+async function loadP(){PL=await api('/api/admin/products');
+$('cl').innerHTML=[...new Set(PL.map(p=>p.c))].map(c=>`<option value="${esc(c)}">`).join('');
+$('pl').innerHTML=PL.map((p,i)=>`<div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><span class="ci"><span class="cimg">${thumb(p,22)}</span><span><b>${esc(p.n)}</b> ${p.active?'':'<span class="status">Hidden</span>'}<br><span class="mu">${esc(p.sku)} · ${money(p.p)} · stock ${p.stock} · ${esc(p.c)}</span></span></span><span class="acts" style="margin:0"><button class="alt" onclick="cp('${esc(p.sku)}')">${I('link',15)}Copy link</button><a class="btn alt" target="_blank" href="/p/${esc(p.sku)}">${I('search',15)}View</a><button class="alt" onclick="edit(${i})">${I('edit',15)}Edit</button><button class="alt" onclick="del('${p.id}')" aria-label="Delete">${I('trash',15)}</button></span></div>`).join('')||'<p class="mu">No products yet</p>'}
+window.cp=async sku=>{const url=location.origin+'/p/'+sku;try{await navigator.clipboard.writeText(url)}catch(e){prompt('Copy this link',url)}toast('Link copied: '+url)};
+window.edit=i=>{const p=PL[i];$('id').value=p.id;$('n').value=p.n;$('pr').value=p.p;$('st').value=p.stock;$('c').value=p.c;$('sku').value=p.sku;$('d').value=p.desc||'';$('sp').value=p.specs||'';
+IMG=p.images.filter(x=>x.startsWith('/img/')).map(x=>({u:x}));$('lk').value=p.images.filter(x=>!x.startsWith('/img/')).join('\n');$('a').checked=p.active;$('ft').textContent='Edit product';draw();scrollTo(0,0)};
+window.clr=()=>{['id','n','pr','st','c','sku','d','sp','lk'].forEach(k=>$(k).value='');IMG=[];$('a').checked=true;$('ft').textContent='Add product';draw()};
+window.save=async()=>{const b=$('sv');b.disabled=true;try{
+const out=[];for(const m of IMG){if(m.u)out.push(m.u);else out.push((await api('/api/admin/images',{method:'POST',body:{data:m.data}})).url)}
+const links=$('lk').value.split('\n').map(x=>x.trim()).filter(x=>/^https:\/\//.test(x));
+const r=await api('/api/admin/products',{method:'POST',body:{id:$('id').value||undefined,n:$('n').value,p:$('pr').value,stock:$('st').value,c:$('c').value,desc:$('d').value,specs:$('sp').value,images:[...out,...links],active:$('a').checked}});
+toast('Saved. SKU '+r.sku);clr();loadP()}catch(x){toast(x.message)}b.disabled=false};
+window.del=async i=>{if(!confirm('Delete this product and its photos?'))return;try{await api('/api/admin/products/'+i,{method:'DELETE'});loadP()}catch(x){toast(x.message)}};
+/* ---- orders ---- */
 const wa=ph=>{const d=ph.replace(/\D/g,'');return 'https://wa.me/'+(d.startsWith('94')?d:'94'+d.replace(/^0/,''))};
-async function loadO(){OL=await api('/api/admin/orders');ol.innerHTML=OL.map(o=>`<div class="card" style="margin-bottom:12px"><b>${o.id}</b> · ${new Date(o.createdAt).toLocaleString()} · <b>${money(o.total)}</b><br>
+async function loadO(){OL=await api('/api/admin/orders');$('ol').innerHTML=OL.map(o=>`<div class="card" style="margin-bottom:12px"><b>${esc(o.id)}</b> · ${new Date(o.createdAt).toLocaleString()} · <b>${money(o.total)}</b>${o.fee?` <span class="mu">(incl. delivery ${money(o.fee)})</span>`:''}<br>
 <span class="mu">${esc(o.customer.name)} · ${esc(o.customer.phone)} · ${esc(o.customer.address)}, ${esc(o.customer.city)} · ${esc(o.customer.pay)}${o.customer.note?' · Note: '+esc(o.customer.note):''}</span>
-<p>${o.items.map(x=>esc(x.n)+' x'+x.q).join(', ')}</p>
-<select onchange="setSt('${o.id}',this.value)" style="width:auto">${['Placed','Confirmed','Shipped','Delivered','Cancelled'].map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select>
-<a class="btn alt" style="background:transparent;color:inherit;border:1px solid var(--bd)" target="_blank" href="${wa(o.customer.phone)}?text=${encodeURIComponent('Hi '+o.customer.name+', your order '+o.id+' status: '+o.status)}">WhatsApp customer</a></div>`).join('')||'<p class="mu">No orders</p>'}
-window.setSt=async(i,st)=>{try{await api('/api/admin/orders/'+i+'/status',{method:'POST',body:{status:st}});toast('Updated ✓');loadO()}catch(x){toast(x.message);loadO()}};
-loadP();
+<div class="ordl">${o.items.map(x=>`<div class="r"><span class="cimg">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy">`:I('box',20)}</span><span>${esc(x.n)}<br><span class="mu">${esc(x.sku||'')} · ${money(x.p)} × ${x.q}</span></span></div>`).join('')}</div>
+<div class="acts" style="margin:0"><select onchange="setSt('${o.id}',this.value)" style="width:auto;margin:0">${['Placed','Confirmed','Shipped','Delivered','Cancelled'].map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select>
+<button class="alt" onclick="downloadInvoice('${o.id}')">${I('download',15)}Invoice PDF</button>
+<a class="btn alt" target="_blank" rel="noopener" href="${wa(o.customer.phone)}?text=${encodeURIComponent('Hi '+o.customer.name+', your order '+o.id+' status: '+o.status)}">${I('chat',15)}WhatsApp customer</a></div></div>`).join('')||'<p class="mu">No orders yet</p>'}
+window.setSt=async(i,st)=>{try{await api('/api/admin/orders/'+i+'/status',{method:'POST',body:{status:st}});toast('Updated');loadO()}catch(x){toast(x.message);loadO()}};
+draw();loadP();
 </script></body></html>

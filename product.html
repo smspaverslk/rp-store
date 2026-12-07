@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="icon" type="image/png" href="/favicon.png"><!--OG--><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/style.css"><script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script></head><body><div id="hdr"></div>
+<main id="pg"></main>
+<div id="lb" class="lb" hidden><button class="lbx" onclick="closeLb()" aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button><button class="lbn l" onclick="lbGo(-1)" aria-label="Previous"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button><div class="lbs" id="lbs"><img id="lbi" alt=""></div><button class="lbn r" onclick="lbGo(1)" aria-label="Next"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button><div class="lbc" id="lbc"></div></div>
+<script type="module" src="/js/app.js"></script><script type="module">
+await ready;
+const $=id=>document.getElementById(id),pg=$('pg');
+const key=location.pathname.startsWith('/p/')?decodeURIComponent(location.pathname.slice(3)):(new URLSearchParams(location.search).get('sku')||'');
+let p=null;try{p=await api('/api/products/'+encodeURIComponent(key))}catch(e){}
+if(!p){pg.innerHTML=`<p class="mu">${t('not_found')}</p><a class="btn" href="/index.html">${t('nav_shop')}</a>`}
+else{
+await loadProducts();document.title=p.n+' | '+CFG.name;
+const imgs=p.images,url=location.origin+'/p/'+p.sku;
+const specs=(p.specs||'').split('\n').map(l=>{const i=l.indexOf(':');return i>0?[l.slice(0,i).trim(),l.slice(i+1).trim()]:null}).filter(Boolean);
+const more=PRODUCTS.filter(x=>x.id!==p.id).sort((a,b)=>(b.c===p.c)-(a.c===p.c)).slice(0,4);
+pg.innerHTML=`<a class="back" href="/index.html">${I('chevL',18)}${t('nav_shop')}</a>
+<div class="pd"><div class="gal">
+${imgs.length>1?`<div class="thumbs">${imgs.map((u,i)=>`<button class="th${i?'':' on'}" onclick="goSlide(${i})" aria-label="${i+1}"><img src="${esc(u)}" alt=""></button>`).join('')}</div>`:''}
+<div class="stage"><div class="track" id="tr">${imgs.length?imgs.map((u,i)=>`<div class="slide" onclick="openLb(${i})"><img src="${esc(u)}" alt="${esc(p.n)}"${i?' loading="lazy"':''}></div>`).join(''):`<div class="slide none">${I('box',80)}</div>`}</div>
+${imgs.length>1?`<button class="arr l" onclick="goSlide(cur()-1)" aria-label="Previous">${I('chevL')}</button><button class="arr r" onclick="goSlide(cur()+1)" aria-label="Next">${I('chevR')}</button><div class="dots" id="dots">${imgs.map((u,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}
+${imgs.length?`<div class="zh">${I('zoom',14)}${t('zoom_hint')}</div>`:''}</div></div>
+<div class="info"><h1>${esc(p.n)}</h1><div class="sk"><span>${t('sku')}: ${esc(p.sku)}</span><span>${esc(p.c)}</span></div>
+<div class="big">${money(p.p)}</div>
+<div class="ln">${I('pin',18)}${t('delivery_sl')}</div><div class="ln">${I('truck',18)}${t('cod_avail')}</div>
+<div class="okc">${p.stock>0?t('stock_n',{n:p.stock}):t('out_of_stock')}</div>
+${p.stock>0?`<label>${t('quantity')}</label><div class="qr"><button class="alt" onclick="qty(-1)" aria-label="-">−</button><input id="qv" type="number" min="1" max="${p.stock}" value="1" inputmode="numeric"><button class="alt" onclick="qty(1)" aria-label="+">+</button></div>
+<div class="btns"><button onclick="add(false)">${I('cart',18)}${t('add_to_cart')}</button><button class="dk" onclick="add(true)">${t('buy_now')}</button></div>`:''}
+<div class="shr"><button class="alt" onclick="copyLink()">${I('link',16)}${t('copy_link')}</button><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(p.n+' - '+url)}">${I('chat',16)}WhatsApp</a>${navigator.share?`<button class="alt" onclick="nativeShare()">${I('share',16)}${t('share')}</button>`:''}</div></div></div>
+${p.desc?`<section class="sec"><h3>${t('description')}</h3><div class="desc">${esc(p.desc)}</div></section>`:''}
+${specs.length?`<section class="sec"><h3>${t('key_attrs')}</h3><div class="attrs">${specs.map(s=>`<div><small>${esc(s[0])}</small><b>${esc(s[1])}</b></div>`).join('')}</div></section>`:''}
+${more.length?`<section class="sec"><h3>${t('more_products')}</h3><div class="grid">${more.map(card).join('')}</div></section>`:''}`;
+const qv=()=>$('qv'),tr=$('tr');
+window.qty=d=>{qv().value=Math.min(p.stock,Math.max(1,(+qv().value||1)+d))};
+window.add=buy=>{const n=Math.min(p.stock,Math.max(1,Math.floor(+qv().value||1)));if(!addQty(p.id,n))return;if(buy)location.href=me()?'/checkout.html':'/login.html?next=/checkout.html';else toast(t('added'))};
+window.copyLink=async()=>{try{await navigator.clipboard.writeText(url)}catch(e){const i=document.createElement('input');i.value=url;document.body.appendChild(i);i.select();document.execCommand('copy');i.remove()}toast(t('link_copied'))};
+window.nativeShare=()=>navigator.share({title:p.n,url}).catch(()=>{});
+/* gallery */
+window.cur=()=>tr?Math.round(tr.scrollLeft/tr.clientWidth):0;
+window.goSlide=i=>{if(!tr)return;i=(i+imgs.length)%imgs.length;tr.scrollTo({left:i*tr.clientWidth,behavior:'smooth'})};
+if(tr)tr.addEventListener('scroll',()=>{const i=cur();document.querySelectorAll('.th').forEach((e,k)=>e.classList.toggle('on',k==i));document.querySelectorAll('#dots i').forEach((e,k)=>e.classList.toggle('on',k==i))},{passive:true});
+/* lightbox with zoom */
+let li=0,zoom=false,sx=0,sy=0;const lb=$('lb'),lbi=$('lbi'),lbs=$('lbs');
+const zoomOut=()=>{zoom=false;lbi.style.transform='';lbi.classList.remove('z')};
+const pan=(x,y)=>{const r=lbs.getBoundingClientRect();lbi.style.transformOrigin=((x-r.left)/r.width*100)+'% '+((y-r.top)/r.height*100)+'%';lbi.style.transform='scale(2.6)'};
+const show=()=>{lbi.src=imgs[li];$('lbc').textContent=(li+1)+' / '+imgs.length;zoomOut()};
+window.openLb=i=>{li=i;show();lb.hidden=false;document.body.style.overflow='hidden'};
+window.closeLb=()=>{lb.hidden=true;document.body.style.overflow='';zoomOut()};
+window.lbGo=d=>{li=(li+d+imgs.length)%imgs.length;show()};
+lbi.addEventListener('click',e=>{if(!zoom){zoom=true;lbi.classList.add('z');pan(e.clientX,e.clientY)}else zoomOut()});
+lbs.addEventListener('mousemove',e=>{if(zoom)pan(e.clientX,e.clientY)});
+lbs.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+lbs.addEventListener('touchmove',e=>{if(zoom)pan(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+lbs.addEventListener('touchend',e=>{if(zoom)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)lbGo(dx<0?1:-1)});
+lbs.addEventListener('click',e=>{if(e.target===lbs)closeLb()});
+document.addEventListener('keydown',e=>{if(lb.hidden)return;if(e.key==='Escape')closeLb();if(e.key==='ArrowRight')lbGo(1);if(e.key==='ArrowLeft')lbGo(-1)});
+}
+</script></body></html>

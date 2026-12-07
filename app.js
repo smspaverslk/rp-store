@@ -3,7 +3,7 @@ import {getAuth,onAuthStateChanged,signOut,GoogleAuthProvider,signInWithPopup,Re
 import {FIREBASE} from "./config.js";
 import {LANGS,STR} from "./i18n.js";
 const auth=getAuth(initializeApp(FIREBASE)),W=window;
-W.PRODUCTS=[];W.CFG={name:'RP Store',fee:0,freeOver:0,wa:'',logo:'logo.svg'};W.ISADMIN=false;
+W.PRODUCTS=[];W.CFG={name:'RP Store',fee:0,freeOver:0,wa:''};W.ISADMIN=false;
 const ls={g(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 W.ls=ls;
 /* ---------- language ---------- */
@@ -30,6 +30,17 @@ globe:'<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><pa
 chat:'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
 tag:'<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
 check:'<polyline points="20 6 9 17 4 12"/>',
+
+trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',
+download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+chevL:'<polyline points="15 18 9 12 15 6"/>',chevR:'<polyline points="9 18 15 12 9 6"/>',
+link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+zoom:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>',
+pin:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',star:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
 truck:'<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>'};
 W.I=(n,s=20)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 /* ---------- helpers / cart ---------- */
@@ -47,16 +58,23 @@ W.chg=(id,d)=>{let c=getCart();const i=c.find(x=>x.id==id),p=PRODUCTS.find(x=>x.
 W.api=async(p,o={})=>{const h={'Content-Type':'application/json'};if(auth.currentUser)h.Authorization='Bearer '+await auth.currentUser.getIdToken();
  const r=await fetch(p,{...o,headers:h,body:o.body?JSON.stringify(o.body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Error');return d};
 W.loadProducts=async()=>(W.PRODUCTS=await api('/api/products'));
+
+W.thumb=(p,s=40)=>p&&p.images&&p.images[0]?`<img src="${esc(p.images[0])}" alt="" loading="lazy">`:I('box',s);
+W.card=p=>{const im=p.images[0];return `<div class="pc"><a class="pl" href="/p/${esc(p.sku)}"><div class="pimg">${im?`<img src="${esc(im)}" alt="${esc(p.n)}" loading="lazy">`:I('box',56)}${p.stock<1?`<span class="bdg out">${t('out_of_stock')}</span>`:p.stock<=5?`<span class="bdg">${t('only_left',{n:p.stock})}</span>`:''}</div><div class="pt">${esc(p.n)}</div></a><div class="pprice">${money(p.p)}</div><div class="pm"><span>${I('tag',14)}${esc(p.c)}</span><span>${p.stock>0?t('in_stock'):''}</span></div>${p.stock>0?`<button onclick="addCart('${p.id}')">${t('add_to_cart')}</button>`:`<button disabled>${t('out_of_stock')}</button>`}</div>`};
+W.addQty=(id,q)=>{const p=PRODUCTS.find(x=>x.id==id);if(!p)return false;const c=getCart(),i=c.find(x=>x.id==id);if((i?i.q:0)+q>p.stock){toast(t('no_stock'));return false}i?i.q+=q:c.push({id,q});setCart(c);return true};
+W.rm=id=>{setCart(getCart().filter(x=>x.id!=id));if(W.renderCart)renderCart()};
+W.downloadInvoice=async id=>{try{const tk=await auth.currentUser.getIdToken();const r=await fetch('/api/orders/'+encodeURIComponent(id)+'/invoice',{headers:{Authorization:'Bearer '+tk}});if(!r.ok)throw new Error();const b=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=id+'-invoice.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){toast(t('err_generic'))}};
+W.waOrderLink=o=>`https://wa.me/${CFG.wa}?text=`+encodeURIComponent(`Hello ${CFG.name}, I placed order ${o.id}.\n\n${o.items.map(i=>`${i.n} x${i.q}`).join('\n')}\n\nTotal: ${money(o.total)}\n${o.customer.name}, ${o.customer.phone}\n${o.customer.address}, ${o.customer.city}`);
 /* ---------- layout shell ---------- */
 function header(){const h=document.getElementById('hdr');if(!h)return;const u=auth.currentUser,pg=location.pathname.split('/').pop()||'index.html',dark=document.documentElement.dataset.theme==='dark';
  const L=(href,ic,key,x='')=>`<a href="${href}" ${pg==href?'class="on" aria-current="page"':''}>${I(ic)}<span>${t(key)}</span>${x}</a>`;
- h.innerHTML=`<aside class="side" id="side"><a class="logo" href="index.html"><img src="${esc(CFG.logo||'logo.svg')}" alt="" width="34" height="34"><span>${esc(CFG.name)}</span></a><nav>${L('index.html','home','nav_shop')}${L('cart.html','cart','nav_cart',`<em class="tag">${cartCount()}</em>`)}${u?L('orders.html','box','nav_orders'):''}${ISADMIN?L('admin.html','admin','nav_admin'):''}${u?`<a href="#" onclick="logout();return false">${I('logout')}<span>${t('nav_logout')}</span></a>`:L('login.html','login','nav_login')}</nav></aside>
+ h.innerHTML=`<aside class="side" id="side"><a class="logo" href="/index.html"><img src="/logo-mark.png" alt="" width="36" height="33"><span>${esc(CFG.name)}</span></a><nav>${L('/index.html','home','nav_shop')}${L('/cart.html','cart','nav_cart',`<em class="tag">${cartCount()}</em>`)}${u?L('/orders.html','box','nav_orders'):''}${ISADMIN?L('/admin.html','admin','nav_admin'):''}${u?`<a href="#" onclick="logout();return false">${I('logout')}<span>${t('nav_logout')}</span></a>`:L('/login.html','login','nav_login')}</nav></aside>
  <div class="top"><button class="icon burger" aria-label="Menu" onclick="document.getElementById('side').classList.toggle('open')">${I('menu')}</button>
- <label class="search">${I('search',18)}<input id="gq" type="search" placeholder="${t('search')}" value="${esc(W.GQ||'')}" oninput="onSearch(this.value)" onkeydown="if(event.key==='Enter'&&!window.draw)location.href='index.html?q='+encodeURIComponent(this.value)"></label><span class="grow"></span>
+ <label class="search">${I('search',18)}<input id="gq" type="search" placeholder="${t('search')}" value="${esc(W.GQ||'')}" oninput="onSearch(this.value)" onkeydown="if(event.key==='Enter'&&!window.draw)location.href='/index.html?q='+encodeURIComponent(this.value)"></label><span class="grow"></span>
  ${CFG.wa?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${esc(CFG.wa)}">${I('chat',18)}<span>${t('wa')}</span></a>`:''}
  <label class="lang" title="${t('lang')}">${I('globe',18)}<select aria-label="${t('lang')}" onchange="setLang(this.value)">${LANGS.map(l=>`<option value="${l[0]}" ${l[0]==LANG?'selected':''}>${l[1]}</option>`).join('')}</select></label>
  <button class="icon" aria-label="${t('theme')}" title="${t('theme')}" onclick="toggleTheme()">${I(dark?'sun':'moon')}</button>
- <a class="icon cartb" href="cart.html" aria-label="${t('nav_cart')}">${I('cart')}<em class="tag">${cartCount()}</em></a></div>`;
+ <a class="icon cartb" href="/cart.html" aria-label="${t('nav_cart')}">${I('cart')}<em class="tag">${cartCount()}</em></a></div>`;
  let f=document.getElementById('foot');if(!f){f=document.createElement('footer');f.id='foot';f.className='foot';document.body.appendChild(f)}
  f.innerHTML=`<span>© ${new Date().getFullYear()} ${esc(CFG.name)}. ${t('rights')}</span>${CFG.wa?`<a target="_blank" rel="noopener" href="https://wa.me/${esc(CFG.wa)}">${t('contact_wa')}</a>`:''}`;
  document.title=CFG.name;applyI18n()}
@@ -70,14 +88,12 @@ W.ready=new Promise(res=>{let first=true;onAuthStateChanged(auth,async u=>{
 /* ---------- login ---------- */
 const EM={'auth/operation-not-allowed':'err_sms','auth/invalid-phone-number':'err_phone','auth/too-many-requests':'err_many','auth/popup-closed-by-user':'err_cancel','auth/cancelled-popup-request':'err_cancel','auth/unauthorized-domain':'err_domain','auth/network-request-failed':'err_net'};
 const errMsg=e=>EM[e&&e.code]?t(EM[e.code]):(e&&e.message&&!/^Firebase/.test(e.message)?e.message:t('err_generic'));
-const next=()=>new URLSearchParams(location.search).get('next')||'index.html';
+const next=()=>{const n=new URLSearchParams(location.search).get('next');return n&&/^\/(?!\/)/.test(n)?n:'/index.html'};
 let conf;
 W.googleLogin=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());location.href=next()}catch(e){toast(errMsg(e))}};
 W.phoneSend=async raw=>{const d=raw.replace(/\D/g,''),n=d.startsWith('94')?'+'+d:'+94'+d.replace(/^0/,'');
  try{W.rv=W.rv||new RecaptchaVerifier(auth,'recaptcha',{size:'invisible'});conf=await signInWithPhoneNumber(auth,n,W.rv);return true}catch(e){toast(errMsg(e));return false}};
 W.phoneVerify=async c=>{try{await conf.confirm(c.trim());location.href=next()}catch(e){toast(t('bad_otp'))}};
-W.emailSend=async email=>{try{await api('/api/email-otp/send',{method:'POST',body:{email}});return true}catch(e){toast(errMsg(e));return false}};
-W.emailVerify=async(email,code)=>{try{const{token}=await api('/api/email-otp/verify',{method:'POST',body:{email,code}});await signInWithCustomToken(auth,token);location.href=next()}catch(e){toast(errMsg(e))}};
 W.me=()=>auth.currentUser;
-W.logout=async()=>{await signOut(auth);location.href='index.html'};
-W.placeOrder=async c=>{try{const o=await api('/api/orders',{method:'POST',body:{items:getCart(),customer:c}});ls.s('prof_'+auth.currentUser.uid,c);ls.s(ck(),[]);location.href='orders.html?new='+o.id}catch(e){toast(errMsg(e))}};
+W.logout=async()=>{await signOut(auth);location.href='/index.html'};
+W.placeOrder=async c=>{try{const o=await api('/api/orders',{method:'POST',body:{items:getCart(),customer:c}});ls.s('prof_'+auth.currentUser.uid,c);ls.s(ck(),[]);location.href='/orders.html?new='+o.id}catch(e){toast(errMsg(e))}};
