@@ -8,20 +8,20 @@
 <button onclick="save()">Save product</button> <button class="alt" onclick="clr()">Clear</button></div><br><div id="pl"></div></div>
 <div id="p2" style="display:none"><div id="ol"></div></div></main>
 <script type="module" src="js/app.js"></script><script type="module">
-const u=await ready;if(!u||!ISADMIN){alert('Admin witharai');location.href='index.html'}
+const u=await ready;if(!u||!ISADMIN){alert('Admins only');location.href='index.html'}
 let PL=[],OL=[];
 window.tab=n=>{p1.style.display=n==1?'':'none';p2.style.display=n==2?'':'none';t1.className=n==1?'on':'';t2.className=n==2?'on':'';if(n==2)loadO()};
-async function loadP(){PL=await api('/api/admin/products');pl.innerHTML=PL.map((p,i)=>`<div class="card line"><span>${esc(p.e)} <b>${esc(p.n)}</b> — ${money(p.p)}<br><span class="mu">${esc(p.c)} · stock ${p.stock} ${p.active?'':'· HIDDEN'}</span></span><span><button class="alt" onclick="edit(${i})">Edit</button> <button class="alt" onclick="del('${p.id}')">Delete</button></span></div>`).join('')||'<p class="mu">Products naha</p>'}
+async function loadP(){PL=await api('/api/admin/products');pl.innerHTML=PL.map((p,i)=>`<div class="card line"><span>${esc(p.e)} <b>${esc(p.n)}</b> — ${money(p.p)}<br><span class="mu">${esc(p.c)} · stock ${p.stock} ${p.active?'':'· HIDDEN'}</span></span><span><button class="alt" onclick="edit(${i})">Edit</button> <button class="alt" onclick="del('${p.id}')">Delete</button></span></div>`).join('')||'<p class="mu">No products</p>'}
 window.edit=i=>{const p=PL[i];id.value=p.id;n.value=p.n;window.p.value=p.p;c.value=p.c;e.value=p.e;s.value=p.stock;img.value=p.img;d.value=p.desc;a.checked=p.active;ft.textContent='Edit product';scrollTo(0,0)};
 window.clr=()=>{[id,n,window.p,c,e,s,img,d].forEach(x=>x.value='');a.checked=true;ft.textContent='Add product'};
 window.save=async()=>{try{await api('/api/admin/products',{method:'POST',body:{id:id.value||undefined,n:n.value,p:window.p.value,c:c.value,e:e.value,stock:s.value,img:img.value,desc:d.value,active:a.checked}});toast('Saved ✓');clr();loadP()}catch(x){toast(x.message)}};
-window.del=async i=>{if(!confirm('Delete karanna ida?'))return;try{await api('/api/admin/products/'+i,{method:'DELETE'});loadP()}catch(x){toast(x.message)}};
+window.del=async i=>{if(!confirm('Delete this product?'))return;try{await api('/api/admin/products/'+i,{method:'DELETE'});loadP()}catch(x){toast(x.message)}};
 const wa=ph=>{const d=ph.replace(/\D/g,'');return 'https://wa.me/'+(d.startsWith('94')?d:'94'+d.replace(/^0/,''))};
 async function loadO(){OL=await api('/api/admin/orders');ol.innerHTML=OL.map(o=>`<div class="card" style="margin-bottom:12px"><b>${o.id}</b> · ${new Date(o.createdAt).toLocaleString()} · <b>${money(o.total)}</b><br>
 <span class="mu">${esc(o.customer.name)} · ${esc(o.customer.phone)} · ${esc(o.customer.address)}, ${esc(o.customer.city)} · ${esc(o.customer.pay)}${o.customer.note?' · Note: '+esc(o.customer.note):''}</span>
 <p>${o.items.map(x=>esc(x.n)+' x'+x.q).join(', ')}</p>
 <select onchange="setSt('${o.id}',this.value)" style="width:auto">${['Placed','Confirmed','Shipped','Delivered','Cancelled'].map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select>
-<a class="btn alt" style="background:transparent;color:inherit;border:1px solid var(--bd)" target="_blank" href="${wa(o.customer.phone)}?text=${encodeURIComponent('Hi '+o.customer.name+', ob order '+o.id+' eka: '+o.status)}">WhatsApp customer</a></div>`).join('')||'<p class="mu">Orders naha</p>'}
+<a class="btn alt" style="background:transparent;color:inherit;border:1px solid var(--bd)" target="_blank" href="${wa(o.customer.phone)}?text=${encodeURIComponent('Hi '+o.customer.name+', your order '+o.id+' status: '+o.status)}">WhatsApp customer</a></div>`).join('')||'<p class="mu">No orders</p>'}
 window.setSt=async(i,st)=>{try{await api('/api/admin/orders/'+i+'/status',{method:'POST',body:{status:st}});toast('Updated ✓');loadO()}catch(x){toast(x.message);loadO()}};
 loadP();
 </script></body></html>

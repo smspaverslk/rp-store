@@ -1,12 +1,12 @@
 <!DOCTYPE html><html lang="si"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MyShop</title><link rel="stylesheet" href="css/style.css"></head><body><div id="hdr"></div><main style="max-width:420px"><div class="card"><h2>Login / Sign up</h2>
 <button style="width:100%;margin-bottom:12px" onclick="googleLogin()">Continue with Google</button>
 <div class="row tabs"><button id="t1" class="on" onclick="tab('email')">Email</button><button id="t2" onclick="tab('phone')">Phone</button></div><br>
-<input id="id" type="email" placeholder="you@example.com"><button style="width:100%" id="sb" onclick="send()">OTP ewanna</button>
+<input id="id" type="email" placeholder="you@example.com"><button style="width:100%" id="sb" onclick="send()">Send OTP</button>
 <div id="v" style="display:none;margin-top:12px"><input id="code" inputmode="numeric" maxlength="6" placeholder="6-digit OTP"><button style="width:100%" onclick="verify()">Verify & Login</button></div><div id="recaptcha"></div></div></main>
 <script type="module" src="js/app.js"></script><script type="module">
 let mode='email';
 window.tab=m=>{mode=m;t1.className=m=='email'?'on':'';t2.className=m=='phone'?'on':'';id.type=m=='email'?'email':'tel';id.placeholder=m=='email'?'you@example.com':'07XXXXXXXX';id.value='';v.style.display='none'};
-window.send=async()=>{const x=id.value.trim();if(mode=='email'&&!/^\S+@\S+\.\S+$/.test(x))return toast('Email eka waradi');if(mode=='phone'&&!/^(\+?94|0)?7\d{8}$/.test(x.replace(/\s/g,'')))return toast('Phone number eka waradi');
-sb.disabled=true;const ok=mode=='email'?await emailSend(x):await phoneSend(x);sb.disabled=false;if(ok){v.style.display='block';toast('OTP eka yawwa')}};
+window.send=async()=>{const x=id.value.trim();if(mode=='email'&&!/^\S+@\S+\.\S+$/.test(x))return toast('Invalid email address');if(mode=='phone'&&!/^(\+?94|0)?7\d{8}$/.test(x.replace(/\s/g,'')))return toast('Invalid phone number');
+sb.disabled=true;const ok=mode=='email'?await emailSend(x):await phoneSend(x);sb.disabled=false;if(ok){v.style.display='block';toast('OTP sent')}};
 window.verify=()=>mode=='email'?emailVerify(id.value.trim(),code.value):phoneVerify(code.value);
 </script></body></html>

@@ -2,9 +2,9 @@
 <main><h2>Your Cart</h2><div class="card" id="c"></div></main>
 <script type="module" src="js/app.js"></script><script type="module">
 await ready;await loadProducts();
-window.renderCart=()=>{const c=getCart().filter(i=>PRODUCTS.find(x=>x.id==i.id)),el=document.getElementById('c');if(!c.length){el.innerHTML='<p class="mu">Cart eka empty. <a href="index.html">Shop karanna</a></p>';return}
+window.renderCart=()=>{const c=getCart().filter(i=>PRODUCTS.find(x=>x.id==i.id)),el=document.getElementById('c');if(!c.length){el.innerHTML='<p class="mu">Your cart is empty. <a href="index.html">Start shopping</a></p>';return}
 const sub=cartTotal(),f=fee(sub);
 el.innerHTML=c.map(i=>{const p=PRODUCTS.find(x=>x.id==i.id);return`<div class="line"><span>${esc(p.e)} ${esc(p.n)}<br><span class="mu">${money(p.p)}</span></span><span class="qty"><button class="alt" onclick="chg('${p.id}',-1)">−</button> ${i.q} <button class="alt" onclick="chg('${p.id}',1)">+</button></span><b>${money(p.p*i.q)}</b></div>`}).join('')
-+`<div class="line"><span>Subtotal</span><span>${money(sub)}</span></div><div class="line"><span>Delivery${CFG.freeOver?` <span class="mu">(${money(CFG.freeOver)} wadi nam free)</span>`:''}</span><span>${f?money(f):'Free'}</span></div><div class="line"><b>Total</b><b>${money(sub+f)}</b></div><p><a class="btn" href="${me()?'checkout.html':'login.html?next=checkout.html'}">Buy now → Checkout</a></p>`};
++`<div class="line"><span>Subtotal</span><span>${money(sub)}</span></div><div class="line"><span>Delivery${CFG.freeOver?` <span class="mu">(free over ${money(CFG.freeOver)})</span>`:''}</span><span>${f?money(f):'Free'}</span></div><div class="line"><b>Total</b><b>${money(sub+f)}</b></div><p><a class="btn" href="${me()?'checkout.html':'login.html?next=checkout.html'}">Buy now → Checkout</a></p>`};
 renderCart();
 </script></body></html>

@@ -5,7 +5,7 @@
 <script type="module" src="js/app.js"></script><script type="module">
 const u=await ready;if(!u)location.href='login.html?next=checkout.html';await loadProducts();if(!getCart().length)location.href='cart.html';
 const pr=ls.g('prof_'+u.uid,{});['name','phone','address','city'].forEach(k=>document.getElementById(k).value=pr[k]||'');
-sum.textContent=getCart().map(i=>{const p=PRODUCTS.find(x=>x.id==i.id);return p?p.n+' x'+i.q:''}).join(', ')+' — Total '+money(cartTotal()+fee(cartTotal()))+' (delivery ekath ekka)';
+sum.textContent=getCart().map(i=>{const p=PRODUCTS.find(x=>x.id==i.id);return p?p.n+' x'+i.q:''}).join(', ')+' — Total '+money(cartTotal()+fee(cartTotal()))+' (including delivery)';
 window.go=async()=>{const f={};for(const k of['name','phone','address','city','pay','note'])f[k]=document.getElementById(k).value.trim();
-if(!f.name||!f.phone||!f.address||!f.city)return toast('Details okkoma fill karanna');pb.disabled=true;await placeOrder(f);pb.disabled=false};
+if(!f.name||!f.phone||!f.address||!f.city)return toast('Please fill in all details');pb.disabled=true;await placeOrder(f);pb.disabled=false};
 </script></body></html>
