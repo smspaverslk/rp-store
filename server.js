@@ -26,8 +26,8 @@ app.use(express.json({limit:'50kb'}));
 const pubDir=path.join(dir,'public');
 if(fs.existsSync(pubDir))app.use(express.static(pubDir));
 else{
-  const FLAT={'/':'index.html','/index.html':'index.html','/login.html':'login.html','/cart.html':'cart.html','/checkout.html':'checkout.html','/orders.html':'orders.html','/admin.html':'admin.html','/css/style.css':'style.css','/js/app.js':'app.js','/js/config.js':'config.js'};
-  app.get(Object.keys(FLAT),(q,s)=>s.sendFile(path.join(dir,FLAT[q.path])));
+  const FLAT={'/':'index.html','/index.html':'index.html','/login.html':'login.html','/cart.html':'cart.html','/checkout.html':'checkout.html','/orders.html':'orders.html','/admin.html':'admin.html','/css/style.css':'style.css','/js/app.js':'app.js','/js/config.js':'config.js','/js/i18n.js':'i18n.js','/logo.svg':'logo.svg','/logo.png':'logo.png'};
+  app.get(Object.keys(FLAT),(q,s)=>{const f=path.join(dir,FLAT[q.path]);fs.existsSync(f)?s.sendFile(f):s.status(404).end()});
 }
 const fail=(http,message)=>Object.assign(new Error(message),{http});
 const wrap=f=>(q,s)=>f(q,s).catch(e=>{console.error(e);s.status(e.http||500).json({error:e.http?e.message:'Server error'})});
@@ -37,7 +37,7 @@ const need=async(q,s,next)=>{try{q.user=await admin.auth().verifyIdToken((q.head
 const adm=(q,s,next)=>isAdmin(q.user)?next():s.status(403).json({error:'Admin only'});
 const delivery=sub=>FREE&&sub>=FREE?0:FEE;
 
-app.get('/api/config',(q,s)=>s.json({name:STORE,fee:FEE,freeOver:FREE,wa:E.OWNER_WA||''}));
+app.get('/api/config',(q,s)=>s.json({name:STORE,fee:FEE,freeOver:FREE,wa:E.OWNER_WA||'',logo:E.LOGO||'logo.svg'}));
 app.get('/api/products',wrap(async(q,s)=>{const sn=await P.get();s.json(sn.docs.map(d=>d.data()).filter(p=>p.active).sort((a,b)=>a.n.localeCompare(b.n)))}));
 app.get('/api/me',need,(q,s)=>s.json({admin:isAdmin(q.user)}));
 

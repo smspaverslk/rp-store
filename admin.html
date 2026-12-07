@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="si"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="stylesheet" href="css/style.css"></head><body><div id="hdr"></div>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="icon" type="image/svg+xml" href="logo.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"><script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script></head><body><div id="hdr"></div>
 <main><div class="row tabs"><button id="t1" class="on" onclick="tab(1)">Products</button><button id="t2" onclick="tab(2)">Orders</button></div><br>
 <div id="p1"><div class="card"><b id="ft">Add product</b><input type="hidden" id="id">
 <div class="row"><input id="n" placeholder="Name"><input id="p" type="number" placeholder="Price (Rs.)"></div>
-<div class="row"><input id="c" placeholder="Category"><input id="e" placeholder="Emoji 📦"><input id="s" type="number" placeholder="Stock"></div>
+<div class="row"><input id="c" placeholder="Category"><input id="s" type="number" placeholder="Stock"></div>
 <input id="img" placeholder="Image URL (optional, https://...)"><input id="d" placeholder="Description (optional)">
 <label><input type="checkbox" id="a" checked style="width:auto"> Visible in shop</label><br><br>
 <button onclick="save()">Save product</button> <button class="alt" onclick="clr()">Clear</button></div><br><div id="pl"></div></div>
@@ -11,10 +11,10 @@
 const u=await ready;if(!u||!ISADMIN){alert('Admins only');location.href='index.html'}
 let PL=[],OL=[];
 window.tab=n=>{p1.style.display=n==1?'':'none';p2.style.display=n==2?'':'none';t1.className=n==1?'on':'';t2.className=n==2?'on':'';if(n==2)loadO()};
-async function loadP(){PL=await api('/api/admin/products');pl.innerHTML=PL.map((p,i)=>`<div class="card line"><span>${esc(p.e)} <b>${esc(p.n)}</b> — ${money(p.p)}<br><span class="mu">${esc(p.c)} · stock ${p.stock} ${p.active?'':'· HIDDEN'}</span></span><span><button class="alt" onclick="edit(${i})">Edit</button> <button class="alt" onclick="del('${p.id}')">Delete</button></span></div>`).join('')||'<p class="mu">No products</p>'}
-window.edit=i=>{const p=PL[i];id.value=p.id;n.value=p.n;window.p.value=p.p;c.value=p.c;e.value=p.e;s.value=p.stock;img.value=p.img;d.value=p.desc;a.checked=p.active;ft.textContent='Edit product';scrollTo(0,0)};
-window.clr=()=>{[id,n,window.p,c,e,s,img,d].forEach(x=>x.value='');a.checked=true;ft.textContent='Add product'};
-window.save=async()=>{try{await api('/api/admin/products',{method:'POST',body:{id:id.value||undefined,n:n.value,p:window.p.value,c:c.value,e:e.value,stock:s.value,img:img.value,desc:d.value,active:a.checked}});toast('Saved ✓');clr();loadP()}catch(x){toast(x.message)}};
+async function loadP(){PL=await api('/api/admin/products');pl.innerHTML=PL.map((p,i)=>`<div class="card line"><span><b>${esc(p.n)}</b> — ${money(p.p)}<br><span class="mu">${esc(p.c)} · stock ${p.stock} ${p.active?'':'· HIDDEN'}</span></span><span><button class="alt" onclick="edit(${i})">Edit</button> <button class="alt" onclick="del('${p.id}')">Delete</button></span></div>`).join('')||'<p class="mu">No products</p>'}
+window.edit=i=>{const p=PL[i];id.value=p.id;n.value=p.n;window.p.value=p.p;c.value=p.c;s.value=p.stock;img.value=p.img;d.value=p.desc;a.checked=p.active;ft.textContent='Edit product';scrollTo(0,0)};
+window.clr=()=>{[id,n,window.p,c,s,img,d].forEach(x=>x.value='');a.checked=true;ft.textContent='Add product'};
+window.save=async()=>{try{await api('/api/admin/products',{method:'POST',body:{id:id.value||undefined,n:n.value,p:window.p.value,c:c.value,stock:s.value,img:img.value,desc:d.value,active:a.checked}});toast('Saved ✓');clr();loadP()}catch(x){toast(x.message)}};
 window.del=async i=>{if(!confirm('Delete this product?'))return;try{await api('/api/admin/products/'+i,{method:'DELETE'});loadP()}catch(x){toast(x.message)}};
 const wa=ph=>{const d=ph.replace(/\D/g,'');return 'https://wa.me/'+(d.startsWith('94')?d:'94'+d.replace(/^0/,''))};
 async function loadO(){OL=await api('/api/admin/orders');ol.innerHTML=OL.map(o=>`<div class="card" style="margin-bottom:12px"><b>${o.id}</b> · ${new Date(o.createdAt).toLocaleString()} · <b>${money(o.total)}</b><br>

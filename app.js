@@ -1,45 +1,83 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut,GoogleAuthProvider,signInWithPopup,RecaptchaVerifier,signInWithPhoneNumber,signInWithCustomToken} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {FIREBASE} from "./config.js";
+import {LANGS,STR} from "./i18n.js";
 const auth=getAuth(initializeApp(FIREBASE)),W=window;
-W.PRODUCTS=[];W.CFG={name:'RP Store',fee:0,freeOver:0};W.ISADMIN=false;
+W.PRODUCTS=[];W.CFG={name:'RP Store',fee:0,freeOver:0,wa:'',logo:'logo.svg'};W.ISADMIN=false;
 const ls={g(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-W.ls=ls;W.money=n=>'Rs. '+Number(n).toLocaleString();
+W.ls=ls;
+/* ---------- language ---------- */
+let LANG='en';try{LANG=localStorage.getItem('lang')||'en'}catch(e){}
+if(!STR[LANG])LANG='en';document.documentElement.lang=LANG;
+W.t=(k,v)=>{let s=(STR[LANG]&&STR[LANG][k])||STR.en[k]||k;if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s};
+W.setLang=l=>{try{localStorage.setItem('lang',l)}catch(e){}location.reload()};
+const applyI18n=()=>{document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t(e.dataset.ph))};
+/* ---------- theme ---------- */
+W.toggleTheme=()=>{const n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('theme',n)}catch(e){}header()};
+/* ---------- icons (Feather-style, 24px stroke icons) ---------- */
+const IC={
+home:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+cart:'<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>',
+box:'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
+admin:'<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+login:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>',
+logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+menu:'<line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>',
+sun:'<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
+moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+globe:'<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+chat:'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+tag:'<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
+check:'<polyline points="20 6 9 17 4 12"/>',
+truck:'<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>'};
+W.I=(n,s=20)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+/* ---------- helpers / cart ---------- */
+W.money=n=>'Rs. '+Number(n).toLocaleString();
 W.esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-W.toast=m=>{let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',4500)};
+W.toast=m=>{let x=document.getElementById('toast');if(!x){x=document.createElement('div');x.id='toast';x.setAttribute('role','status');document.body.appendChild(x)}x.textContent=m;x.style.display='block';clearTimeout(x._h);x._h=setTimeout(()=>x.style.display='none',4500)};
 const ck=()=>'cart_'+(auth.currentUser?auth.currentUser.uid:'guest');
 W.getCart=()=>ls.g(ck(),[]);
 W.setCart=c=>{ls.s(ck(),c);header()};
 W.cartCount=()=>getCart().reduce((a,i)=>a+i.q,0);
 W.cartTotal=()=>getCart().reduce((a,i)=>{const p=PRODUCTS.find(x=>x.id==i.id);return a+(p?p.p*i.q:0)},0);
 W.fee=sub=>sub&&!(CFG.freeOver&&sub>=CFG.freeOver)?CFG.fee:0;
-W.addCart=id=>{const p=PRODUCTS.find(x=>x.id==id),c=getCart(),i=c.find(x=>x.id==id);if(p&&(i?i.q:0)>=p.stock)return toast('Not enough stock');i?i.q++:c.push({id,q:1});setCart(c);toast('Added to cart ✓')};
-W.chg=(id,d)=>{let c=getCart();const i=c.find(x=>x.id==id),p=PRODUCTS.find(x=>x.id==id);if(d>0&&p&&i.q>=p.stock)return toast('Not enough stock');i.q+=d;setCart(c.filter(x=>x.q>0));if(W.renderCart)renderCart()};
+W.addCart=id=>{const p=PRODUCTS.find(x=>x.id==id),c=getCart(),i=c.find(x=>x.id==id);if(p&&(i?i.q:0)>=p.stock)return toast(t('no_stock'));i?i.q++:c.push({id,q:1});setCart(c);toast(t('added'))};
+W.chg=(id,d)=>{let c=getCart();const i=c.find(x=>x.id==id),p=PRODUCTS.find(x=>x.id==id);if(d>0&&p&&i.q>=p.stock)return toast(t('no_stock'));i.q+=d;setCart(c.filter(x=>x.q>0));if(W.renderCart)renderCart()};
 W.api=async(p,o={})=>{const h={'Content-Type':'application/json'};if(auth.currentUser)h.Authorization='Bearer '+await auth.currentUser.getIdToken();
  const r=await fetch(p,{...o,headers:h,body:o.body?JSON.stringify(o.body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Error');return d};
 W.loadProducts=async()=>(W.PRODUCTS=await api('/api/products'));
-function header(){const h=document.getElementById('hdr');if(!h)return;const u=auth.currentUser,pg=location.pathname.split('/').pop()||'index.html';
- const L=(href,ico,txt,x='')=>`<a href="${href}" class="${pg==href?'on':''}"><i>${ico}</i><span>${txt}</span>${x}</a>`;
- h.innerHTML=`<aside class="side" id="side"><div class="logo">🛍️ ${esc(CFG.name)}</div><nav>${L('index.html','🏠','Shop')}${L('cart.html','🛒','Cart',`<em class="tag">${cartCount()}</em>`)}${u?L('orders.html','📦','My Orders'):''}${ISADMIN?L('admin.html','⚙️','Admin'):''}${u?'<a href="#" onclick="logout();return false"><i>🚪</i><span>Logout</span></a>':L('login.html','🔑','Login / Sign up')}</nav><div class="sfoot">${esc(CFG.name)}</div></aside>
- <div class="top"><button class="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button><label class="search">🔍<input id="gq" placeholder="Search products..." value="${esc(W.GQ||'')}" oninput="onSearch(this.value)" onkeydown="if(event.key==='Enter'&&!window.draw)location.href='index.html?q='+encodeURIComponent(this.value)"></label><span class="grow"></span>${CFG.wa?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${esc(CFG.wa)}">💬 <span>WhatsApp</span></a>`:''}<a class="cartb" href="cart.html">🛒<em class="tag">${cartCount()}</em></a>${u?'':'<a class="btn" href="login.html">Login</a>'}</div>`;
- document.title=CFG.name}
+/* ---------- layout shell ---------- */
+function header(){const h=document.getElementById('hdr');if(!h)return;const u=auth.currentUser,pg=location.pathname.split('/').pop()||'index.html',dark=document.documentElement.dataset.theme==='dark';
+ const L=(href,ic,key,x='')=>`<a href="${href}" ${pg==href?'class="on" aria-current="page"':''}>${I(ic)}<span>${t(key)}</span>${x}</a>`;
+ h.innerHTML=`<aside class="side" id="side"><a class="logo" href="index.html"><img src="${esc(CFG.logo||'logo.svg')}" alt="" width="34" height="34"><span>${esc(CFG.name)}</span></a><nav>${L('index.html','home','nav_shop')}${L('cart.html','cart','nav_cart',`<em class="tag">${cartCount()}</em>`)}${u?L('orders.html','box','nav_orders'):''}${ISADMIN?L('admin.html','admin','nav_admin'):''}${u?`<a href="#" onclick="logout();return false">${I('logout')}<span>${t('nav_logout')}</span></a>`:L('login.html','login','nav_login')}</nav></aside>
+ <div class="top"><button class="icon burger" aria-label="Menu" onclick="document.getElementById('side').classList.toggle('open')">${I('menu')}</button>
+ <label class="search">${I('search',18)}<input id="gq" type="search" placeholder="${t('search')}" value="${esc(W.GQ||'')}" oninput="onSearch(this.value)" onkeydown="if(event.key==='Enter'&&!window.draw)location.href='index.html?q='+encodeURIComponent(this.value)"></label><span class="grow"></span>
+ ${CFG.wa?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${esc(CFG.wa)}">${I('chat',18)}<span>${t('wa')}</span></a>`:''}
+ <label class="lang" title="${t('lang')}">${I('globe',18)}<select aria-label="${t('lang')}" onchange="setLang(this.value)">${LANGS.map(l=>`<option value="${l[0]}" ${l[0]==LANG?'selected':''}>${l[1]}</option>`).join('')}</select></label>
+ <button class="icon" aria-label="${t('theme')}" title="${t('theme')}" onclick="toggleTheme()">${I(dark?'sun':'moon')}</button>
+ <a class="icon cartb" href="cart.html" aria-label="${t('nav_cart')}">${I('cart')}<em class="tag">${cartCount()}</em></a></div>`;
+ let f=document.getElementById('foot');if(!f){f=document.createElement('footer');f.id='foot';f.className='foot';document.body.appendChild(f)}
+ f.innerHTML=`<span>© ${new Date().getFullYear()} ${esc(CFG.name)}. ${t('rights')}</span>${CFG.wa?`<a target="_blank" rel="noopener" href="https://wa.me/${esc(CFG.wa)}">${t('contact_wa')}</a>`:''}`;
+ document.title=CFG.name;applyI18n()}
 W.onSearch=v=>{W.GQ=v;if(W.draw)draw()};
 W.ready=new Promise(res=>{let first=true;onAuthStateChanged(auth,async u=>{
- if(first){try{W.CFG=await (await fetch('/api/config')).json()}catch(e){}}
+ if(first){try{W.CFG={...CFG,...await (await fetch('/api/config')).json()}}catch(e){}}
  W.ISADMIN=false;
  if(u){const g=ls.g('cart_guest',[]);if(g.length){const c=getCart();g.forEach(x=>{const i=c.find(y=>y.id==x.id);i?i.q+=x.q:c.push(x)});ls.s(ck(),c);ls.s('cart_guest',[])}
   try{W.ISADMIN=(await api('/api/me')).admin}catch(e){}}
  header();if(first){first=false;res(u)}})});
-const MSG={'auth/operation-not-allowed':'SMS cannot be sent to this country yet. Please use Google or Email login.','auth/invalid-phone-number':'Invalid phone number.','auth/too-many-requests':'Too many attempts. Please try again later.','auth/popup-closed-by-user':'Sign-in was cancelled.','auth/cancelled-popup-request':'Sign-in was cancelled.','auth/unauthorized-domain':'This website is not authorised for sign-in yet.','auth/network-request-failed':'Network error. Please check your connection.'};
-const errMsg=e=>MSG[e&&e.code]||(e&&e.message&&!/^Firebase/.test(e.message)?e.message:'Something went wrong. Please try again.');
+/* ---------- login ---------- */
+const EM={'auth/operation-not-allowed':'err_sms','auth/invalid-phone-number':'err_phone','auth/too-many-requests':'err_many','auth/popup-closed-by-user':'err_cancel','auth/cancelled-popup-request':'err_cancel','auth/unauthorized-domain':'err_domain','auth/network-request-failed':'err_net'};
+const errMsg=e=>EM[e&&e.code]?t(EM[e.code]):(e&&e.message&&!/^Firebase/.test(e.message)?e.message:t('err_generic'));
 const next=()=>new URLSearchParams(location.search).get('next')||'index.html';
 let conf;
 W.googleLogin=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());location.href=next()}catch(e){toast(errMsg(e))}};
 W.phoneSend=async raw=>{const d=raw.replace(/\D/g,''),n=d.startsWith('94')?'+'+d:'+94'+d.replace(/^0/,'');
  try{W.rv=W.rv||new RecaptchaVerifier(auth,'recaptcha',{size:'invisible'});conf=await signInWithPhoneNumber(auth,n,W.rv);return true}catch(e){toast(errMsg(e));return false}};
-W.phoneVerify=async c=>{try{await conf.confirm(c.trim());location.href=next()}catch(e){toast('Incorrect OTP code')}};
-W.emailSend=async email=>{try{await api('/api/email-otp/send',{method:'POST',body:{email}});return true}catch(e){toast(e.message);return false}};
+W.phoneVerify=async c=>{try{await conf.confirm(c.trim());location.href=next()}catch(e){toast(t('bad_otp'))}};
+W.emailSend=async email=>{try{await api('/api/email-otp/send',{method:'POST',body:{email}});return true}catch(e){toast(errMsg(e));return false}};
 W.emailVerify=async(email,code)=>{try{const{token}=await api('/api/email-otp/verify',{method:'POST',body:{email,code}});await signInWithCustomToken(auth,token);location.href=next()}catch(e){toast(errMsg(e))}};
 W.me=()=>auth.currentUser;
 W.logout=async()=>{await signOut(auth);location.href='index.html'};
-W.placeOrder=async c=>{try{const o=await api('/api/orders',{method:'POST',body:{items:getCart(),customer:c}});ls.s('prof_'+auth.currentUser.uid,c);ls.s(ck(),[]);location.href='orders.html?new='+o.id}catch(e){toast(e.message)}};
+W.placeOrder=async c=>{try{const o=await api('/api/orders',{method:'POST',body:{items:getCart(),customer:c}});ls.s('prof_'+auth.currentUser.uid,c);ls.s(ck(),[]);location.href='orders.html?new='+o.id}catch(e){toast(errMsg(e))}};

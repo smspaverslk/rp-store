@@ -1,13 +1,13 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="stylesheet" href="css/style.css"></head><body><div id="hdr"></div>
-<main><h2 class="ph">Products</h2><div class="chips" id="chips"></div><div class="grid" id="g"></div></main>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="icon" type="image/svg+xml" href="logo.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"><script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script></head><body><div id="hdr"></div>
+<main><h2 data-i18n="products">Products</h2><div class="chips" id="chips"></div><div class="grid" id="g"></div></main>
 <script type="module" src="js/app.js"></script><script type="module">
 window.GQ=new URLSearchParams(location.search).get('q')||'';window.CAT='';
 await ready;await loadProducts();
 const cats=['All',...new Set(PRODUCTS.map(p=>p.c))];
 window.setCat=i=>{CAT=i?cats[i]:'';draw()};
 window.draw=()=>{const s=(GQ||'').toLowerCase();
-chips.innerHTML=cats.map((c,i)=>`<button class="chip ${(CAT||'All')==c?'on':''}" onclick="setCat(${i})">${esc(c)}</button>`).join('');
+chips.innerHTML=cats.map((c,i)=>`<button class="chip ${(CAT||'All')==c?'on':''}" onclick="setCat(${i})">${i?esc(c):t('all')}</button>`).join('');
 const L=PRODUCTS.filter(p=>(!CAT||p.c==CAT)&&p.n.toLowerCase().includes(s));
-g.innerHTML=L.map(p=>`<div class="pc"><div class="pimg">${p.img?`<img src="${esc(p.img)}" alt="">`:esc(p.e)}${p.stock<1?'<span class="bdg out">Out of stock</span>':p.stock<=5?`<span class="bdg">Only ${p.stock} left</span>`:''}</div><div class="pt">${esc(p.n)}</div><div class="pprice">${money(p.p)}</div><div class="pm"><span>🏷 ${esc(p.c)}</span><span>${p.stock>0?'In stock':''}</span></div>${p.desc?`<div class="mu">${esc(p.desc)}</div>`:''}${p.stock>0?`<button onclick="addCart('${p.id}')">Add to cart</button>`:'<button disabled>Out of stock</button>'}</div>`).join('')||'<p class="mu">No products found</p>'};
+g.innerHTML=L.map(p=>`<div class="pc"><div class="pimg">${p.img?`<img src="${esc(p.img)}" alt="${esc(p.n)}" loading="lazy">`:I('box',56)}${p.stock<1?`<span class="bdg out">${t('out_of_stock')}</span>`:p.stock<=5?`<span class="bdg">${t('only_left',{n:p.stock})}</span>`:''}</div><div class="pt">${esc(p.n)}</div><div class="pprice">${money(p.p)}</div><div class="pm"><span>${I('tag',14)}${esc(p.c)}</span><span>${p.stock>0?t('in_stock'):''}</span></div>${p.desc?`<div class="mu">${esc(p.desc)}</div>`:''}${p.stock>0?`<button onclick="addCart('${p.id}')">${t('add_to_cart')}</button>`:`<button disabled>${t('out_of_stock')}</button>`}</div>`).join('')||`<p class="mu">${t('no_products')}</p>`};
 draw();
 </script></body></html>

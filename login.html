@@ -1,12 +1,14 @@
-<!DOCTYPE html><html lang="si"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MyShop</title><link rel="stylesheet" href="css/style.css"></head><body><div id="hdr"></div><main style="max-width:420px"><div class="card"><h2>Login / Sign up</h2>
-<button style="width:100%;margin-bottom:12px" onclick="googleLogin()">Continue with Google</button>
-<div class="row tabs"><button id="t1" class="on" onclick="tab('email')">Email</button><button id="t2" onclick="tab('phone')">Phone</button></div><br>
-<input id="id" type="email" placeholder="you@example.com"><button style="width:100%" id="sb" onclick="send()">Send OTP</button>
-<div id="v" style="display:none;margin-top:12px"><input id="code" inputmode="numeric" maxlength="6" placeholder="6-digit OTP"><button style="width:100%" onclick="verify()">Verify & Login</button></div><div id="recaptcha"></div></div></main>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="icon" type="image/svg+xml" href="logo.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"><script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script></head><body><div id="hdr"></div>
+<main class="narrow"><div class="card"><h2 data-i18n="login_title">Log in or sign up</h2>
+<button class="wide alt" onclick="googleLogin()" data-i18n="google">Continue with Google</button>
+<div class="or"><span data-i18n="or">or</span></div>
+<div class="row tabs"><button id="t1" class="on" onclick="tab('email')" data-i18n="email">Email</button><button id="t2" onclick="tab('phone')" data-i18n="phone">Phone</button></div>
+<input id="id" type="email" placeholder="you@example.com" autocomplete="email"><button class="wide" id="sb" onclick="send()" data-i18n="send_otp">Send code</button>
+<div id="v" style="display:none;margin-top:14px"><input id="code" inputmode="numeric" maxlength="6" data-ph="otp_ph" placeholder="6-digit code" autocomplete="one-time-code"><button class="wide" onclick="verify()" data-i18n="verify">Verify and log in</button></div><div id="recaptcha"></div></div></main>
 <script type="module" src="js/app.js"></script><script type="module">
 let mode='email';
-window.tab=m=>{mode=m;t1.className=m=='email'?'on':'';t2.className=m=='phone'?'on':'';id.type=m=='email'?'email':'tel';id.placeholder=m=='email'?'you@example.com':'07XXXXXXXX';id.value='';v.style.display='none'};
-window.send=async()=>{const x=id.value.trim();if(mode=='email'&&!/^\S+@\S+\.\S+$/.test(x))return toast('Invalid email address');if(mode=='phone'&&!/^(\+?94|0)?7\d{8}$/.test(x.replace(/\s/g,'')))return toast('Invalid phone number');
-sb.disabled=true;const ok=mode=='email'?await emailSend(x):await phoneSend(x);sb.disabled=false;if(ok){v.style.display='block';toast('OTP sent')}};
+window.tab=m=>{mode=m;t1.className=m=='email'?'on':'';t2.className=m=='phone'?'on':'';id.type=m=='email'?'email':'tel';id.placeholder=m=='email'?'you@example.com':'07XXXXXXXX';id.autocomplete=m=='email'?'email':'tel';id.value='';v.style.display='none'};
+window.send=async()=>{const x=id.value.trim();if(mode=='email'&&!/^\S+@\S+\.\S+$/.test(x))return toast(t('bad_email'));if(mode=='phone'&&!/^(\+?94|0)?7\d{8}$/.test(x.replace(/\s/g,'')))return toast(t('bad_phone'));
+sb.disabled=true;const ok=mode=='email'?await emailSend(x):await phoneSend(x);sb.disabled=false;if(ok){v.style.display='block';toast(t('otp_sent'))}};
 window.verify=()=>mode=='email'?emailVerify(id.value.trim(),code.value):phoneVerify(code.value);
 </script></body></html>
