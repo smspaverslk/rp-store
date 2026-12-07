@@ -4,6 +4,7 @@ import admin from 'firebase-admin';
 import nodemailer from 'nodemailer';
 import crypto from 'crypto';
 import path from 'path';
+import fs from 'fs';
 import {fileURLToPath} from 'url';
 
 const E=process.env,dir=path.dirname(fileURLToPath(import.meta.url));
@@ -21,7 +22,13 @@ P.limit(1).get().then(async s=>{if(s.empty)for(const [n,p,c,e] of SEED){const id
 
 const app=express();
 app.use(express.json({limit:'50kb'}));
-app.use(express.static(path.join(dir,'public')));
+/* Static files: works with a public/ folder, or with all files uploaded flat in the repo root */
+const pubDir=path.join(dir,'public');
+if(fs.existsSync(pubDir))app.use(express.static(pubDir));
+else{
+  const FLAT={'/':'index.html','/index.html':'index.html','/login.html':'login.html','/cart.html':'cart.html','/checkout.html':'checkout.html','/orders.html':'orders.html','/admin.html':'admin.html','/css/style.css':'style.css','/js/app.js':'app.js','/js/config.js':'config.js'};
+  app.get(Object.keys(FLAT),(q,s)=>s.sendFile(path.join(dir,FLAT[q.path])));
+}
 const fail=(http,message)=>Object.assign(new Error(message),{http});
 const wrap=f=>(q,s)=>f(q,s).catch(e=>{console.error(e);s.status(e.http||500).json({error:e.http?e.message:'Server error'})});
 const hash=c=>crypto.createHash('sha256').update(c).digest('hex');
