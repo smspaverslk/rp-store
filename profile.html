@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="icon" type="image/png" href="/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/style.css"><script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script></head><body><div id="hdr"></div>
+<main class="narrow" style="max-width:540px"><div class="card"><h2 data-i18n="profile_title">Your details</h2><div class="who" id="who"></div>
+<p class="mu" style="margin:0 0 16px" data-i18n="profile_sub">We use these to deliver your orders and to contact you about them. You can change them any time.</p>
+<label data-i18n="name">Full name</label><input id="name" autocomplete="name">
+<label data-i18n="phone_sl">Mobile number</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XXXXXXXX"><div class="mu" style="margin:-8px 0 12px" data-i18n="phone_hint">Example: 0771234567</div>
+<label data-i18n="address">Address</label><textarea id="address" rows="2" autocomplete="street-address"></textarea>
+<label data-i18n="city">City</label><input id="city" autocomplete="address-level2">
+<button class="wide" id="sv" onclick="save()" data-i18n="save_continue">Save and continue</button></div></main>
+<script type="module" src="/js/app.js"></script><script type="module">
+const $=i=>document.getElementById(i);
+const u=await ready;if(!u)location.href='/login.html?next=/profile.html';
+const pr=PROFILE||{};
+$('who').innerHTML=I('user',16)+(u?t('signed_as')+' '+esc(u.email||u.displayName||''):'');
+$('name').value=pr.name||(u&&u.displayName)||'';$('phone').value=pr.phone||'';$('address').value=pr.address||'';$('city').value=pr.city||'';
+window.save=async()=>{const b={name:$('name').value.trim(),phone:$('phone').value.trim(),address:$('address').value.trim(),city:$('city').value.trim()};
+if(b.name.length<2)return toast(t('bad_name'));if(!/^(\+?94|0)?7\d{8}$/.test(b.phone.replace(/[\s-]/g,'')))return toast(t('bad_phone'));if(!b.address||!b.city)return toast(t('fill_all'));
+const sv=$('sv');sv.disabled=true;try{await api('/api/profile',{method:'POST',body:b});toast(t('saved'));setTimeout(()=>location.href=nextUrl(),500)}catch(e){toast(e.message);sv.disabled=false}};
+</script></body></html>

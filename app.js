@@ -1,11 +1,14 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,onAuthStateChanged,signOut,GoogleAuthProvider,signInWithPopup,RecaptchaVerifier,signInWithPhoneNumber,signInWithCustomToken} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,onAuthStateChanged,signOut,GoogleAuthProvider,signInWithPopup} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {FIREBASE} from "./config.js";
 import {LANGS,STR} from "./i18n.js";
 const auth=getAuth(initializeApp(FIREBASE)),W=window;
-W.PRODUCTS=[];W.CFG={name:'RP Store',fee:0,freeOver:0,wa:''};W.ISADMIN=false;
+W.PRODUCTS=[];W.PROFILE=null;W.CFG={name:'RP Store',fee:0,freeOver:0,wa:''};W.ISADMIN=false;
 const ls={g(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const HAT='<svg class="hat" viewBox="0 0 64 64" aria-hidden="true"><path d="M9 47C11 25 27 9 52 11c-7 8-6 20 2 36z" fill="#d8232a"/><path d="M9 47C11 33 18 22 29 16c-5 8-6 18-3 31z" fill="#b81c22" opacity=".55"/><rect x="5" y="43" width="54" height="13" rx="6.5" fill="#fff"/><circle cx="53" cy="11" r="7.5" fill="#fff"/></svg>';
 W.ls=ls;
+W.XMAS=(()=>{const d=new Date();return d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=6)||new URLSearchParams(location.search).has('xmas')})();
+W.profileOK=p=>!!(p&&p.name&&p.phone&&p.address&&p.city);
 /* ---------- language ---------- */
 let LANG='en';try{LANG=localStorage.getItem('lang')||'en'}catch(e){}
 if(!STR[LANG])LANG='en';document.documentElement.lang=LANG;
@@ -41,6 +44,8 @@ link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><pa
 zoom:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>',
 pin:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
 edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',star:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+snow:'<line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/><line x1="19.1" y1="4.9" x2="4.9" y2="19.1"/>',
+user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
 truck:'<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>'};
 W.I=(n,s=20)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 /* ---------- helpers / cart ---------- */
@@ -49,26 +54,26 @@ W.esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 W.toast=m=>{let x=document.getElementById('toast');if(!x){x=document.createElement('div');x.id='toast';x.setAttribute('role','status');document.body.appendChild(x)}x.textContent=m;x.style.display='block';clearTimeout(x._h);x._h=setTimeout(()=>x.style.display='none',4500)};
 const ck=()=>'cart_'+(auth.currentUser?auth.currentUser.uid:'guest');
 W.getCart=()=>ls.g(ck(),[]);
-W.setCart=c=>{ls.s(ck(),c);header()};
+W.setCart=(c,bump)=>{ls.s(ck(),c);header();if(bump)document.querySelectorAll('.tag').forEach(e=>{e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')})};
 W.cartCount=()=>getCart().reduce((a,i)=>a+i.q,0);
 W.cartTotal=()=>getCart().reduce((a,i)=>{const p=PRODUCTS.find(x=>x.id==i.id);return a+(p?p.p*i.q:0)},0);
 W.fee=sub=>sub&&!(CFG.freeOver&&sub>=CFG.freeOver)?CFG.fee:0;
-W.addCart=id=>{const p=PRODUCTS.find(x=>x.id==id),c=getCart(),i=c.find(x=>x.id==id);if(p&&(i?i.q:0)>=p.stock)return toast(t('no_stock'));i?i.q++:c.push({id,q:1});setCart(c);toast(t('added'))};
+W.addCart=id=>{const p=PRODUCTS.find(x=>x.id==id),c=getCart(),i=c.find(x=>x.id==id);if(p&&(i?i.q:0)>=p.stock)return toast(t('no_stock'));i?i.q++:c.push({id,q:1});setCart(c,true);toast(t('added'))};
 W.chg=(id,d)=>{let c=getCart();const i=c.find(x=>x.id==id),p=PRODUCTS.find(x=>x.id==id);if(d>0&&p&&i.q>=p.stock)return toast(t('no_stock'));i.q+=d;setCart(c.filter(x=>x.q>0));if(W.renderCart)renderCart()};
 W.api=async(p,o={})=>{const h={'Content-Type':'application/json'};if(auth.currentUser)h.Authorization='Bearer '+await auth.currentUser.getIdToken();
  const r=await fetch(p,{...o,headers:h,body:o.body?JSON.stringify(o.body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Error');return d};
 W.loadProducts=async()=>(W.PRODUCTS=await api('/api/products'));
 
 W.thumb=(p,s=40)=>p&&p.images&&p.images[0]?`<img src="${esc(p.images[0])}" alt="" loading="lazy">`:I('box',s);
-W.card=p=>{const im=p.images[0];return `<div class="pc"><a class="pl" href="/p/${esc(p.sku)}"><div class="pimg">${im?`<img src="${esc(im)}" alt="${esc(p.n)}" loading="lazy">`:I('box',56)}${p.stock<1?`<span class="bdg out">${t('out_of_stock')}</span>`:p.stock<=5?`<span class="bdg">${t('only_left',{n:p.stock})}</span>`:''}</div><div class="pt">${esc(p.n)}</div></a><div class="pprice">${money(p.p)}</div><div class="pm"><span>${I('tag',14)}${esc(p.c)}</span><span>${p.stock>0?t('in_stock'):''}</span></div>${p.stock>0?`<button onclick="addCart('${p.id}')">${t('add_to_cart')}</button>`:`<button disabled>${t('out_of_stock')}</button>`}</div>`};
-W.addQty=(id,q)=>{const p=PRODUCTS.find(x=>x.id==id);if(!p)return false;const c=getCart(),i=c.find(x=>x.id==id);if((i?i.q:0)+q>p.stock){toast(t('no_stock'));return false}i?i.q+=q:c.push({id,q});setCart(c);return true};
+W.card=(p,i=0)=>{const im=p.images[0];return `<div class="pc" style="--i:${Math.min(i,12)}"><a class="pl" href="/p/${esc(p.sku)}"><div class="pimg">${im?`<img src="${esc(im)}" alt="${esc(p.n)}" loading="lazy">`:I('box',56)}${p.stock<1?`<span class="bdg out">${t('out_of_stock')}</span>`:p.stock<=5?`<span class="bdg">${t('only_left',{n:p.stock})}</span>`:''}</div><div class="pt">${esc(p.n)}</div></a><div class="pprice">${money(p.p)}</div><div class="pm"><span>${I('tag',14)}${esc(p.c)}</span><span>${p.stock>0?t('in_stock'):''}</span></div>${p.stock>0?`<button onclick="addCart('${p.id}')">${t('add_to_cart')}</button>`:`<button disabled>${t('out_of_stock')}</button>`}</div>`};
+W.addQty=(id,q)=>{const p=PRODUCTS.find(x=>x.id==id);if(!p)return false;const c=getCart(),i=c.find(x=>x.id==id);if((i?i.q:0)+q>p.stock){toast(t('no_stock'));return false}i?i.q+=q:c.push({id,q});setCart(c,true);return true};
 W.rm=id=>{setCart(getCart().filter(x=>x.id!=id));if(W.renderCart)renderCart()};
 W.downloadInvoice=async id=>{try{const tk=await auth.currentUser.getIdToken();const r=await fetch('/api/orders/'+encodeURIComponent(id)+'/invoice',{headers:{Authorization:'Bearer '+tk}});if(!r.ok)throw new Error();const b=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=id+'-invoice.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){toast(t('err_generic'))}};
 W.waOrderLink=o=>`https://wa.me/${CFG.wa}?text=`+encodeURIComponent(`Hello ${CFG.name}, I placed order ${o.id}.\n\n${o.items.map(i=>`${i.n} x${i.q}`).join('\n')}\n\nTotal: ${money(o.total)}\n${o.customer.name}, ${o.customer.phone}\n${o.customer.address}, ${o.customer.city}`);
 /* ---------- layout shell ---------- */
 function header(){const h=document.getElementById('hdr');if(!h)return;const u=auth.currentUser,pg=location.pathname.split('/').pop()||'index.html',dark=document.documentElement.dataset.theme==='dark';
  const L=(href,ic,key,x='')=>`<a href="${href}" ${pg==href?'class="on" aria-current="page"':''}>${I(ic)}<span>${t(key)}</span>${x}</a>`;
- h.innerHTML=`<aside class="side" id="side"><a class="logo" href="/index.html"><img src="/logo-mark.png" alt="" width="36" height="33"><span>${esc(CFG.name)}</span></a><nav>${L('/index.html','home','nav_shop')}${L('/cart.html','cart','nav_cart',`<em class="tag">${cartCount()}</em>`)}${u?L('/orders.html','box','nav_orders'):''}${ISADMIN?L('/admin.html','admin','nav_admin'):''}${u?`<a href="#" onclick="logout();return false">${I('logout')}<span>${t('nav_logout')}</span></a>`:L('/login.html','login','nav_login')}</nav></aside>
+ h.innerHTML=`<aside class="side" id="side"><a class="logo" href="/index.html"><span class="lw"><img src="/logo-mark.png" alt="" width="36" height="33">${XMAS?HAT:''}</span><span>${esc(CFG.name)}</span></a><nav>${L('/index.html','home','nav_shop')}${L('/cart.html','cart','nav_cart',`<em class="tag">${cartCount()}</em>`)}${u?L('/orders.html','box','nav_orders')+L('/profile.html','user','my_profile'):''}${ISADMIN?L('/admin.html','admin','nav_admin'):''}${u?`<a href="#" onclick="logout();return false">${I('logout')}<span>${t('nav_logout')}</span></a>`:L('/login.html','login','nav_login')}</nav></aside>
  <div class="top"><button class="icon burger" aria-label="Menu" onclick="document.getElementById('side').classList.toggle('open')">${I('menu')}</button>
  <label class="search">${I('search',18)}<input id="gq" type="search" placeholder="${t('search')}" value="${esc(W.GQ||'')}" oninput="onSearch(this.value)" onkeydown="if(event.key==='Enter'&&!window.draw)location.href='/index.html?q='+encodeURIComponent(this.value)"></label><span class="grow"></span>
  ${CFG.wa?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${esc(CFG.wa)}">${I('chat',18)}<span>${t('wa')}</span></a>`:''}
@@ -83,17 +88,26 @@ W.ready=new Promise(res=>{let first=true;onAuthStateChanged(auth,async u=>{
  if(first){try{W.CFG={...CFG,...await (await fetch('/api/config')).json()}}catch(e){}}
  W.ISADMIN=false;
  if(u){const g=ls.g('cart_guest',[]);if(g.length){const c=getCart();g.forEach(x=>{const i=c.find(y=>y.id==x.id);i?i.q+=x.q:c.push(x)});ls.s(ck(),c);ls.s('cart_guest',[])}
-  try{W.ISADMIN=(await api('/api/me')).admin}catch(e){}}
+  try{const m=await api('/api/me');W.ISADMIN=m.admin;W.PROFILE=m.profile||null}catch(e){}}else W.PROFILE=null;
  header();if(first){first=false;res(u)}})});
 /* ---------- login ---------- */
-const EM={'auth/operation-not-allowed':'err_sms','auth/invalid-phone-number':'err_phone','auth/too-many-requests':'err_many','auth/popup-closed-by-user':'err_cancel','auth/cancelled-popup-request':'err_cancel','auth/unauthorized-domain':'err_domain','auth/network-request-failed':'err_net'};
-const errMsg=e=>EM[e&&e.code]?t(EM[e.code]):(e&&e.message&&!/^Firebase/.test(e.message)?e.message:t('err_generic'));
+const EM={'auth/operation-not-allowed':'err_sms','auth/invalid-phone-number':'err_phone','auth/too-many-requests':'err_many','auth/popup-closed-by-user':'err_cancel','auth/cancelled-popup-request':'err_cancel','auth/unauthorized-domain':'err_domain','auth/network-request-failed':'err_net','auth/billing-not-enabled':'err_billing','auth/captcha-check-failed':'err_captcha','auth/invalid-app-credential':'err_captcha','auth/quota-exceeded':'err_quota'};
+const errMsg=e=>{console.error(e);const k=EM[e&&e.code];return k?t(k):(e&&e.message&&!/^Firebase/.test(e.message)?e.message:t('err_generic')+(e&&e.code?' ('+e.code+')':''))};
 const next=()=>{const n=new URLSearchParams(location.search).get('next');return n&&/^\/(?!\/)/.test(n)?n:'/index.html'};
-let conf;
-W.googleLogin=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());location.href=next()}catch(e){toast(errMsg(e))}};
-W.phoneSend=async raw=>{const d=raw.replace(/\D/g,''),n=d.startsWith('94')?'+'+d:'+94'+d.replace(/^0/,'');
- try{W.rv=W.rv||new RecaptchaVerifier(auth,'recaptcha',{size:'invisible'});conf=await signInWithPhoneNumber(auth,n,W.rv);return true}catch(e){toast(errMsg(e));return false}};
-W.phoneVerify=async c=>{try{await conf.confirm(c.trim());location.href=next()}catch(e){toast(t('bad_otp'))}};
+W.googleLogin=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());let m=null;try{m=await api('/api/me')}catch(e){}location.href=profileOK(m&&m.profile)?next():'/profile.html?next='+encodeURIComponent(next())}catch(e){toast(errMsg(e))}};
+W.nextUrl=next;
 W.me=()=>auth.currentUser;
 W.logout=async()=>{await signOut(auth);location.href='/index.html'};
 W.placeOrder=async c=>{try{const o=await api('/api/orders',{method:'POST',body:{items:getCart(),customer:c}});ls.s('prof_'+auth.currentUser.uid,c);ls.s(ck(),[]);location.href='/orders.html?new='+o.id}catch(e){toast(errMsg(e))}};
+
+/* ---------- Christmas snow (Dec 1 - Jan 6) ---------- */
+(function(){let off=false;try{off=localStorage.getItem('snow')==='off'}catch(e){}
+if(!XMAS||off||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+const c=document.createElement('canvas');c.id='snow';c.setAttribute('aria-hidden','true');document.body.appendChild(c);
+const x=c.getContext('2d');let w,h,d=Math.min(devicePixelRatio||1,2),F=[];
+const size=()=>{w=innerWidth;h=innerHeight;c.width=w*d;c.height=h*d;c.style.width=w+'px';c.style.height=h+'px';x.setTransform(d,0,0,d,0,0)};size();addEventListener('resize',size);
+const N=innerWidth<700?34:70;
+for(let i=0;i<N;i++)F.push({x:Math.random()*w,y:Math.random()*h,r:1.2+Math.random()*3,v:.35+Math.random()*.9,p:Math.random()*6.28,s:.4+Math.random()*.8});
+let t0=0;(function f(t){const dark=document.documentElement.dataset.theme==='dark';x.clearRect(0,0,w,h);x.fillStyle=dark?'rgba(255,255,255,.85)':'rgba(120,160,215,.75)';
+for(const q of F){q.y+=q.v;q.p+=.012*q.s;q.x+=Math.sin(q.p)*.5;if(q.y>h+6){q.y=-6;q.x=Math.random()*w}if(q.x>w+6)q.x=-6;if(q.x<-6)q.x=w+6;x.beginPath();x.arc(q.x,q.y,q.r,0,6.283);x.fill()}
+requestAnimationFrame(f)})(0)})();

@@ -1,11 +1,9 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="icon" type="image/png" href="/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/style.css"><script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script></head><body><div id="hdr"></div>
-<main class="narrow"><div class="card"><img class="brand-img" src="/logo-full.png" alt="RP Store"><h2 data-i18n="login_title" style="text-align:center">Log in or sign up</h2>
-<button class="wide alt" onclick="googleLogin()" data-i18n="google">Continue with Google</button>
-<div class="or"><span data-i18n="or">or</span></div>
-<label data-i18n="phone">Phone</label><input id="id" type="tel" placeholder="07X XXX XXXX" autocomplete="tel"><button class="wide" id="sb" onclick="send()" data-i18n="send_otp">Send code</button>
-<p class="mu" style="margin:10px 0 0" data-i18n="login_hint">We will send a 6-digit code to your phone by SMS.</p>
-<div id="v" style="display:none;margin-top:14px"><input id="code" inputmode="numeric" maxlength="6" data-ph="otp_ph" placeholder="6-digit code" autocomplete="one-time-code"><button class="wide" onclick="phoneVerify(code.value)" data-i18n="verify">Verify and log in</button></div><div id="recaptcha"></div></div></main>
+<main class="narrow"><div class="card"><div class="hatwrap"><img class="brand-img" src="/logo-full.png" alt="RP Store"><svg id="lhat" class="hat" viewBox="0 0 64 64" aria-hidden="true" style="display:none"><path d="M9 47C11 25 27 9 52 11c-7 8-6 20 2 36z" fill="#d8232a"/><path d="M9 47C11 33 18 22 29 16c-5 8-6 18-3 31z" fill="#b81c22" opacity=".55"/><rect x="5" y="43" width="54" height="13" rx="6.5" fill="#fff"/><circle cx="53" cy="11" r="7.5" fill="#fff"/></svg></div>
+<h2 data-i18n="login_title" style="text-align:center">Log in or sign up</h2>
+<p class="mu" style="text-align:center;margin:0 0 18px" data-i18n="login_note">Sign in with your Google account. Next, we will ask for your delivery details.</p>
+<button class="wide" onclick="googleLogin()" data-i18n="google">Continue with Google</button></div></main>
 <script type="module" src="/js/app.js"></script><script type="module">
-window.send=async()=>{const x=id.value.trim();if(!/^(\+?94|0)?7\d{8}$/.test(x.replace(/\s/g,'')))return toast(t('bad_phone'));
-sb.disabled=true;const ok=await phoneSend(x);sb.disabled=false;if(ok){v.style.display='block';toast(t('otp_sent'))}};
+await ready;if(XMAS)document.getElementById('lhat').style.display='';
+if(me()){const n=nextUrl();location.href=profileOK(PROFILE)?n:'/profile.html?next='+encodeURIComponent(n)}
 </script></body></html>

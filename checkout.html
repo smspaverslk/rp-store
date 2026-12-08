@@ -5,8 +5,9 @@
 <label data-i18n="note">Note (optional)</label><input id="note"><button id="pb" class="wide" onclick="go()" data-i18n="place_order">Place order</button></div>
 <div class="card"><b data-i18n="order_summary">Order summary</b><div id="sum"></div></div></div></main>
 <script type="module" src="/js/app.js"></script><script type="module">
-const u=await ready;if(!u)location.href='/login.html?next=/checkout.html';await loadProducts();if(!getCart().length)location.href='/cart.html';
-const pr=ls.g('prof_'+u.uid,{});['name','phone','address','city'].forEach(k=>document.getElementById(k).value=pr[k]||'');
+const u=await ready;if(!u)location.href='/login.html?next=/checkout.html';else if(!profileOK(PROFILE))location.href='/profile.html?next=/checkout.html';
+await loadProducts();if(!getCart().length)location.href='/cart.html';
+const pr=PROFILE||{};['name','phone','address','city'].forEach(k=>document.getElementById(k).value=pr[k]||'');
 const sub=cartTotal(),f=fee(sub);
 sum.innerHTML=getCart().map(i=>{const p=PRODUCTS.find(x=>x.id==i.id);return p?`<div class="line"><span class="ci"><span class="cimg">${thumb(p,22)}</span><span>${esc(p.n)}<br><span class="mu">${money(p.p)} × ${i.q}</span></span></span><span>${money(p.p*i.q)}</span></div>`:''}).join('')
 +`<div class="line"><span>${t('subtotal')}</span><span>${money(sub)}</span></div><div class="line"><span>${t('delivery')}</span><span>${f?money(f):t('free')}</span></div><div class="line"><b>${t('total')}</b><b>${money(sub+f)}</b></div>`;

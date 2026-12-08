@@ -1,13 +1,21 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="icon" type="image/png" href="/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/style.css"><script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script></head><body><div id="hdr"></div>
-<main><h2 data-i18n="products">Products</h2><div class="chips" id="chips"></div><div class="grid" id="g"></div></main>
+<main><section class="hero" id="hero"></section>
+<div class="bar" id="shop"><h2 data-i18n="products">Products</h2><div class="sr"><span id="cnt" class="mu"></span><select id="srt" onchange="setSort(this.value)" aria-label="Sort"></select></div></div>
+<div class="chips" id="chips"></div><div class="grid" id="g"></div></main>
 <script type="module" src="/js/app.js"></script><script type="module">
-window.GQ=new URLSearchParams(location.search).get('q')||'';window.CAT='';
+window.GQ=new URLSearchParams(location.search).get('q')||'';window.CAT='';window.SORT='new';
+g.innerHTML=Array.from({length:8},()=>'<div class="skc"><div class="a"></div><div class="b"></div><div class="c"></div></div>').join('');
 await ready;await loadProducts();
 const cats=['All',...new Set(PRODUCTS.map(p=>p.c))];
+hero.innerHTML=`${XMAS?`<div class="lights">${'<i></i>'.repeat(24)}</div>`:''}<div class="hero-in">${XMAS?`<div class="kick">${I('snow',15)}${t('xmas')}</div>`:''}<h1>${t('hero_title')}</h1><p>${t('hero_sub')}</p><a class="btn" href="#shop">${t('shop_now')}</a><div class="perks"><span>${I('truck',16)}${t('delivery_sl')}</span><span>${I('tag',16)}${t('cod_avail')}</span>${CFG.freeOver?`<span>${I('check',16)}${t('delivery')}: ${t('free_over',{amt:money(CFG.freeOver)})}</span>`:''}</div></div>`;
+srt.innerHTML=[['new','sort_new'],['low','sort_low'],['high','sort_high']].map(([v,k])=>`<option value="${v}">${t(k)}</option>`).join('');
+window.setSort=v=>{SORT=v;draw()};
 window.setCat=i=>{CAT=i?cats[i]:'';draw()};
 window.draw=()=>{const s=(GQ||'').toLowerCase().trim();
 chips.innerHTML=cats.map((c,i)=>`<button class="chip ${(CAT||'All')==c?'on':''}" onclick="setCat(${i})">${i?esc(c):t('all')}</button>`).join('');
 const L=PRODUCTS.filter(p=>(!CAT||p.c==CAT)&&(!s||p.n.toLowerCase().includes(s)||p.sku.toLowerCase().includes(s)||p.c.toLowerCase().includes(s)));
+L.sort(SORT=='low'?(a,b)=>a.p-b.p:SORT=='high'?(a,b)=>b.p-a.p:(a,b)=>(b.createdAt||0)-(a.createdAt||0)||a.n.localeCompare(b.n));
+cnt.textContent=t('count_n',{n:L.length});
 g.innerHTML=L.map(card).join('')||`<p class="mu">${t('no_products')}</p>`};
 draw();
 </script></body></html>

@@ -12,7 +12,7 @@ const STORE=E.STORE_NAME||'RP Store',FEE=+E.DELIVERY_FEE||0,FREE=+E.FREE_DELIVER
 const ADMINS=(E.ADMIN_LOGINS||'').toLowerCase().split(',').map(s=>s.trim()).filter(Boolean);
 const STAT=['Placed','Confirmed','Shipped','Delivered','Cancelled'];
 admin.initializeApp({credential:admin.credential.cert(JSON.parse(E.FIREBASE_SERVICE_ACCOUNT))});
-const db=admin.firestore(),P=db.collection('products'),O=db.collection('orders'),IM=db.collection('images');
+const db=admin.firestore(),P=db.collection('products'),O=db.collection('orders'),IM=db.collection('images'),U=db.collection('users');
 const isAdmin=u=>ADMINS.includes((u.email||'').toLowerCase())||ADMINS.includes(u.phone_number||'');
 /* find a bundled file whether the repo has a public/ folder or everything sits in the root */
 const A=n=>{for(const d of [path.join(dir,'public'),dir]){const f=path.join(d,n);if(fs.existsSync(f))return f}return null};
@@ -54,7 +54,17 @@ else app.use((q,s,n)=>{ // flat repo layout: everything uploaded to the repo roo
 });
 
 app.get('/api/config',(q,s)=>s.json({name:STORE,fee:FEE,freeOver:FREE,wa:E.OWNER_WA||''}));
-app.get('/api/me',need,(q,s)=>s.json({admin:isAdmin(q.user)}));
+/* ---------- customer profile (filled in right after the first Google login) ---------- */
+const normPhone=v=>{let d=String(v||'').replace(/\D/g,'');if(d.startsWith('94'))d=d.slice(2);if(d.startsWith('0'))d=d.slice(1);return /^7\d{8}$/.test(d)?'0'+d:null};
+app.get('/api/me',need,wrap(async(q,s)=>{const d=await U.doc(q.user.uid).get();s.json({admin:isAdmin(q.user),email:q.user.email||'',profile:d.exists?d.data():null})}));
+app.post('/api/profile',need,wrap(async(q,s)=>{
+  const b=q.body||{},name=clean(b.name,80),phone=normPhone(b.phone),address=clean(b.address,200),city=clean(b.city,60);
+  if(name.length<2)throw fail(400,'Please enter your full name');
+  if(!phone)throw fail(400,'Enter a valid mobile number, like 0771234567');
+  if(!address||!city)throw fail(400,'Please fill in all details');
+  const data={name,phone,address,city,email:q.user.email||'',updatedAt:Date.now()};
+  await U.doc(q.user.uid).set(data,{merge:true});s.json(data);
+}));
 
 /* ---------- product images (stored in Firestore, no paid storage needed) ---------- */
 const imgCache=new Map();
@@ -97,7 +107,7 @@ async function sendWA(o){
     ?{messaging_product:'whatsapp',to:E.OWNER_WA,type:'template',template:{name:E.WA_TEMPLATE,language:{code:E.WA_LANG||'en'},
        components:[{type:'body',parameters:[o.id,o.customer.name,o.customer.phone,addr,items,tot].map(t=>({type:'text',text:String(t).replace(/\s+/g,' ')}))}]}}
     :{messaging_product:'whatsapp',to:E.OWNER_WA,type:'text',text:{body:`NEW ORDER ${o.id}\nName: ${o.customer.name}\nPhone: ${o.customer.phone}\nAddress: ${addr}\nNote: ${o.customer.note||'-'}\n\n${o.items.map(i=>`- ${i.n} (${i.sku}) x${i.q} = Rs. ${i.p*i.q}`).join('\n')}\n\nDelivery: Rs. ${o.fee}\nTOTAL: Rs. ${o.total}\nPayment: ${o.customer.pay}`}};
-  const r=await fetch(`https://graph.facebook.com/v20.0/${E.WA_PHONE_ID}/messages`,{method:'POST',headers:{Authorization:`Bearer ${E.WA_TOKEN}`,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const r=await fetch(`https://graph.facebook.com/${E.WA_API_VERSION||'v23.0'}/${E.WA_PHONE_ID}/messages`,{method:'POST',headers:{Authorization:`Bearer ${E.WA_TOKEN}`,'Content-Type':'application/json'},body:JSON.stringify(body)});
   if(!r.ok)throw new Error(await r.text());
 }
 
@@ -174,10 +184,10 @@ const prod=b=>({n:clean(b.n,100),p:Math.max(0,Math.round(+b.p||0)),c:clean(b.c,4
 app.get('/api/admin/products',need,adm,wrap(async(q,s)=>s.json((await allProducts()).sort((a,b)=>a.n.localeCompare(b.n)))));
 app.post('/api/admin/products',need,adm,wrap(async(q,s)=>{
   const d=prod(q.body);if(!d.n||!d.p)throw fail(400,'Name and price are required');
-  let id=String(q.body.id||''),sku;
-  if(id){if(!/^[a-z0-9]+$/i.test(id))throw fail(400,'Bad id');const old=await P.doc(id).get();if(!old.exists)throw fail(404,'Product not found');const o=shape(old.data());sku=o.sku;await dropImages(o.images.filter(u=>!d.images.includes(u)))}
+  let id=String(q.body.id||''),sku,createdAt=Date.now();
+  if(id){if(!/^[a-z0-9]+$/i.test(id))throw fail(400,'Bad id');const old=await P.doc(id).get();if(!old.exists)throw fail(404,'Product not found');const o=shape(old.data());sku=o.sku;createdAt=o.createdAt||0;await dropImages(o.images.filter(u=>!d.images.includes(u)))}
   else{const k=code();id='RP'+k;sku='RP-'+k}
-  await P.doc(id).set({id,sku,...d});s.json({id,sku});
+  await P.doc(id).set({id,sku,createdAt,...d});s.json({id,sku});
 }));
 app.delete('/api/admin/products/:id',need,adm,wrap(async(q,s)=>{
   const r=P.doc(q.params.id),d=await r.get();if(d.exists)await dropImages(shape(d.data()).images);await r.delete();s.json({ok:true});

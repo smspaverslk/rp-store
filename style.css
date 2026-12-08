@@ -162,3 +162,47 @@ label{font-size:13px;color:var(--mu)}
 [data-theme=dark] .brand-img{filter:none}
 .logo img{filter:brightness(0) invert(1);box-shadow:none;background:none;border-radius:0}
 @media(max-width:860px){.pd,.co{grid-template-columns:1fr}.gal{flex-direction:column-reverse}.thumbs{flex-direction:row;max-height:none;overflow-x:auto;overflow-y:hidden}.arr{display:none}.info h1{font-size:21px}}
+
+/* ===== v3: festive touches + a more lively storefront ===== */
+.lw{position:relative;display:inline-flex;flex:none}
+.hat{position:absolute;width:24px;height:24px;top:-13px;right:-10px;transform:rotate(16deg);filter:drop-shadow(0 1px 1px rgba(0,0,0,.28));pointer-events:none}
+.hatwrap{position:relative;display:block;width:fit-content;margin:0 auto 12px}
+.hatwrap .brand-img{margin:0}
+.hatwrap .hat{width:34px;height:34px;left:calc(50% + 11px);right:auto;top:-13px}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:90}
+.hero{position:relative;overflow:hidden;border-radius:12px;padding:38px 38px 34px;margin-bottom:24px;color:#fff;background:linear-gradient(120deg,var(--pr) 0%,#8a2905 100%)}
+.hero:after{content:"";position:absolute;right:-24px;top:50%;width:310px;height:310px;transform:translateY(-50%);background:url(/logo-mark.png) center/contain no-repeat;filter:brightness(0) invert(1);opacity:.1;pointer-events:none}
+.hero-in{position:relative;z-index:1;max-width:580px}
+.kick{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;background:rgba(255,255,255,.17);padding:4px 13px;border-radius:99px;margin-bottom:14px}
+.hero h1{font-size:31px;line-height:1.2;margin:0 0 10px;letter-spacing:-.02em;font-weight:700}
+.hero p{margin:0 0 20px;opacity:.93;max-width:490px}
+.hero .btn{background:#fff;color:var(--pr)}.hero .btn:hover{background:#fff;opacity:.92}
+.perks{display:flex;gap:8px 22px;flex-wrap:wrap;margin-top:20px;font-size:13px;opacity:.96}
+.perks span{display:flex;align-items:center;gap:7px}
+.lights{display:flex;justify-content:space-between;position:absolute;left:0;right:0;top:0;padding:0 16px;pointer-events:none;z-index:2}
+.lights i{width:9px;height:13px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;margin-top:-2px;animation:tw 1.9s ease-in-out infinite}
+.lights i:nth-child(4n+1){background:#ffd54a;box-shadow:0 0 10px 2px #ffd54a99}
+.lights i:nth-child(4n+2){background:#ff6b6b;box-shadow:0 0 10px 2px #ff6b6b99}
+.lights i:nth-child(4n+3){background:#5ee08a;box-shadow:0 0 10px 2px #5ee08a99}
+.lights i:nth-child(4n){background:#6bb8ff;box-shadow:0 0 10px 2px #6bb8ff99}
+.lights i:nth-child(odd){animation-delay:.7s}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.35}}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.bar h2{margin:0}.bar .sr{display:flex;align-items:center;gap:12px}
+.bar select{width:auto;margin:0;padding:7px 10px}
+.pc{animation:rise .45s ease both;animation-delay:calc(var(--i,0)*45ms);transition:transform .2s,box-shadow .2s}
+.pc:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(0,0,0,.09)}
+.pimg img{transition:transform .4s}.pc:hover .pimg img{transform:scale(1.05)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.skc{border:1px solid var(--bd);border-radius:8px;padding:10px;background:var(--card)}
+.skc div{background:linear-gradient(90deg,var(--soft) 25%,var(--bd) 50%,var(--soft) 75%);background-size:200% 100%;animation:sh 1.3s infinite;border-radius:5px}
+.skc .a{aspect-ratio:1;margin-bottom:10px}.skc .b{height:14px;margin:8px 0}.skc .c{height:14px;width:55%}
+@keyframes sh{to{background-position:-200% 0}}
+.tag.bump{animation:bump .4s}
+@keyframes bump{40%{transform:scale(1.55)}}
+.fd{margin-bottom:16px}.fdt{font-size:13px;margin-bottom:7px}
+.fdb{height:6px;border-radius:99px;background:var(--soft);overflow:hidden}
+.fdb i{display:block;height:100%;background:var(--pr);border-radius:99px;transition:width .4s}
+.who{display:flex;align-items:center;gap:8px;color:var(--mu);font-size:13px;margin:-6px 0 16px}
+@media(max-width:860px){.hero{padding:26px 22px}.hero h1{font-size:24px}.hero:after{width:200px;height:200px}.lights i:nth-child(n+14){display:none}}
+@media(prefers-reduced-motion:reduce){.pc,.lights i,.skc div,.tag.bump{animation:none!important}}
