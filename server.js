@@ -15,7 +15,7 @@ const STAT=['Placed','Confirmed','Shipped','Delivered','Cancelled'];
 const PH={id:E.PAYHERE_MERCHANT_ID||'',secret:E.PAYHERE_MERCHANT_SECRET||'',sandbox:E.PAYHERE_SANDBOX!=='false'};PH.on=!!(PH.id&&PH.secret);
 const md5u=v=>crypto.createHash('md5').update(String(v)).digest('hex').toUpperCase();
 admin.initializeApp({credential:admin.credential.cert(JSON.parse(E.FIREBASE_SERVICE_ACCOUNT))});
-const db=admin.firestore(),P=db.collection('products'),O=db.collection('orders'),IM=db.collection('images'),U=db.collection('users'),C=db.collection('coupons'),R=db.collection('reviews');
+const db=admin.firestore(),P=db.collection('products'),O=db.collection('orders'),IM=db.collection('images'),U=db.collection('users'),C=db.collection('coupons'),R=db.collection('reviews'),S=db.collection('settings').doc('site');
 const isAdmin=u=>ADMINS.includes((u.email||'').toLowerCase())||ADMINS.includes(u.phone_number||'');
 /* find a bundled file whether the repo has a public/ folder or everything sits in the root */
 const A=n=>{for(const d of [path.join(dir,'public'),dir]){const f=path.join(d,n);if(fs.existsSync(f))return f}return null};
@@ -30,7 +30,10 @@ const wrap=f=>(q,s)=>f(q,s).catch(e=>{console.error(e);s.status(e.http||500).jso
 const clean=(v,n=200)=>String(v??'').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,n);
 const text=(v,n)=>String(v??'').replace(/\r/g,'').replace(/[\u0000-\u0009\u000b-\u001f]/g,' ').trim().slice(0,n);
 const okImg=u=>/^\/img\/[a-f0-9]{16}$/.test(u)||/^https:\/\/\S{4,480}$/.test(u);
-const delivery=sub=>FREE&&sub>=FREE?0:FEE;
+/* settings the owner can change from the admin panel (fall back to the .env values) */
+let SET={};const refreshSet=async()=>{try{const d=await S.get();SET=d.exists?d.data():{}}catch(e){}};refreshSet();setInterval(refreshSet,60000).unref();
+const eff=()=>{const tu=SET.trackUrl||E.TRACK_URL||'';return {fee:Number.isFinite(SET.fee)?SET.fee:FEE,freeOver:Number.isFinite(SET.freeOver)?SET.freeOver:FREE,announce:String(SET.announce||''),paused:!!SET.paused,courier:SET.courier||E.COURIER_NAME||'Fardar Express',trackUrl:/^https:\/\//.test(tu)?tu:''}};
+const delivery=sub=>{const e=eff();return e.freeOver&&sub>=e.freeOver?0:e.fee};
 const need=async(q,s,next)=>{try{q.user=await admin.auth().verifyIdToken((q.headers.authorization||'').replace('Bearer ',''));next()}catch{s.status(401).json({error:'Please log in'})}};
 const optAuth=async(q,s,n)=>{try{const t=(q.headers.authorization||'').replace('Bearer ','');if(t)q.user=await admin.auth().verifyIdToken(t)}catch(e){}n()};
 const base=q=>(E.SITE_URL||`${q.protocol}://${q.get('host')}`).replace(/\/$/,'');
@@ -62,7 +65,7 @@ else app.use((q,s,n)=>{ // flat repo layout: everything uploaded to the repo roo
   const fp=path.join(dir,f);fs.existsSync(fp)?s.sendFile(fp):n();
 });
 
-app.get('/api/config',(q,s)=>s.json({name:STORE,fee:FEE,freeOver:FREE,wa:E.OWNER_WA||'',online:PH.on,courier:E.COURIER_NAME||'Fardar Express',trackUrl:/^https:\/\//.test(E.TRACK_URL||'')?E.TRACK_URL:'',returnDays:+E.RETURN_DAYS||7,email:E.CONTACT_EMAIL||'',address:E.CONTACT_ADDRESS||''}));
+app.get('/api/config',(q,s)=>{const e=eff();s.json({name:STORE,fee:e.fee,freeOver:e.freeOver,wa:E.OWNER_WA||'',online:PH.on,courier:e.courier,trackUrl:e.trackUrl,announce:e.announce,paused:e.paused,returnDays:+E.RETURN_DAYS||7,email:E.CONTACT_EMAIL||'',address:E.CONTACT_ADDRESS||''})});
 /* ---------- customer profile (filled in right after the first Google login) ---------- */
 const normPhone=v=>{let d=String(v||'').replace(/\D/g,'');if(d.startsWith('94'))d=d.slice(2);if(d.startsWith('0'))d=d.slice(1);return /^7\d{8}$/.test(d)?'0'+d:null};
 app.get('/api/me',need,wrap(async(q,s)=>{const d=await U.doc(q.user.uid).get();s.json({admin:isAdmin(q.user),email:q.user.email||'',profile:d.exists?d.data():null})}));
@@ -145,6 +148,7 @@ async function cancelTx(t,ref,o,extra={}){
 
 /* ---------- customer orders ---------- */
 app.post('/api/orders',need,limit(20),wrap(async(q,s)=>{
+  if(eff().paused)throw fail(400,'We are not taking new orders right now. Please check back soon.');
   const c=q.body.customer||{},cu={name:clean(c.name,80),phone:clean(c.phone,20),address:clean(c.address,200),city:clean(c.city,60),pay:['Cash on Delivery','Bank Transfer','Online Payment'].includes(c.pay)?c.pay:'Cash on Delivery',note:clean(c.note,200)};
   if(!cu.name||!cu.phone||!cu.address||!cu.city)throw fail(400,'Please fill in all details');
   const online=cu.pay==='Online Payment';if(online&&!PH.on)throw fail(400,'Online payment is not available right now');
@@ -268,7 +272,7 @@ app.get('/api/orders/:id/invoice',need,wrap(async(q,s)=>{
 }));
 
 /* ---------- admin ---------- */
-const prod=b=>({n:clean(b.n,100),p:Math.max(0,Math.round(+b.p||0)),c:clean(b.c,40)||'General',desc:text(b.desc,3000),specs:text(b.specs,1000),
+const prod=b=>({n:clean(b.n,100),p:Math.max(0,Math.round(+b.p||0)),old:Math.round(+b.old||0)>Math.round(+b.p||0)?Math.round(+b.old):0,c:clean(b.c,40)||'General',desc:text(b.desc,3000),specs:text(b.specs,1000),
   images:(Array.isArray(b.images)?b.images:[]).map(x=>String(x).trim()).filter(okImg).slice(0,8),stock:Math.max(0,Math.floor(+b.stock||0)),active:b.active!==false});
 app.get('/api/admin/products',need,adm,wrap(async(q,s)=>s.json((await allProducts()).sort((a,b)=>a.n.localeCompare(b.n)))));
 app.post('/api/admin/products',need,adm,wrap(async(q,s)=>{
@@ -348,6 +352,18 @@ app.get('/api/admin/orders.csv',need,adm,wrap(async(q,s)=>{
   (await O.orderBy('createdAt','desc').limit(1000).get()).docs.forEach(d=>{const o=d.data();rows.push([o.id,new Date(o.createdAt).toLocaleString('en-GB',{timeZone:'Asia/Colombo'}),o.customer.name,o.customer.phone,o.customer.address,o.customer.city,o.items.map(i=>`${i.n} x${i.q}`).join('; '),o.total,o.customer.pay==='Cash on Delivery'?o.total:0,o.customer.pay,o.payStatus||'',o.status,o.courier||'',o.waybill||''])});
   s.set({'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="orders.csv"'});
   s.send('\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n'));
+}));
+
+app.get('/api/admin/settings',need,adm,(q,s)=>s.json(eff()));
+app.post('/api/admin/settings',need,adm,wrap(async(q,s)=>{
+  const b=q.body||{},n=v=>Math.max(0,Math.round(+v||0)),tu=String(b.trackUrl||'').trim();
+  const d={fee:n(b.fee),freeOver:n(b.freeOver),announce:clean(b.announce,200),paused:!!b.paused,courier:clean(b.courier,40),trackUrl:/^https:\/\/\S{3,300}$/.test(tu)?tu:''};
+  await S.set(d,{merge:true});SET={...SET,...d};s.json(eff());
+}));
+app.get('/api/admin/customers',need,adm,wrap(async(q,s)=>{
+  const us=(await U.limit(500).get()).docs,os=(await O.orderBy('createdAt','desc').limit(1000).get()).docs.map(d=>d.data()).filter(o=>o.status!=='Cancelled'),agg={};
+  os.forEach(o=>{const a=agg[o.uid]||(agg[o.uid]={n:0,spent:0,last:0});a.n++;a.spent+=o.total;a.last=Math.max(a.last,o.createdAt)});
+  s.json(us.map(d=>({id:d.id,...d.data(),orders:(agg[d.id]||{}).n||0,spent:(agg[d.id]||{}).spent||0,last:(agg[d.id]||{}).last||0})).sort((a,b)=>b.spent-a.spent));
 }));
 
 /* ---------- search engines ---------- */

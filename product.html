@@ -9,22 +9,23 @@ let p=null;try{p=await api('/api/products/'+encodeURIComponent(key))}catch(e){}
 if(!p){pg.innerHTML=`<p class="mu">${t('not_found')}</p><a class="btn" href="/index.html">${t('nav_shop')}</a>`}
 else{
 await loadProducts();document.title=p.n+' | '+CFG.name;
+{const rc=ls.g('recent',[]).filter(x=>x!==p.id);rc.unshift(p.id);ls.s('recent',rc.slice(0,8))}
 const imgs=p.images,url=location.origin+'/'+p.sku;
 const specs=(p.specs||'').split('\n').map(l=>{const i=l.indexOf(':');return i>0?[l.slice(0,i).trim(),l.slice(i+1).trim()]:null}).filter(Boolean);
 const more=PRODUCTS.filter(x=>x.id!==p.id).sort((a,b)=>(b.c===p.c)-(a.c===p.c)).slice(0,4);
 pg.innerHTML=`<a class="back" href="/index.html">${I('chevL',18)}${t('nav_shop')}</a>
 <div class="pd"><div class="gal">
 ${imgs.length>1?`<div class="thumbs">${imgs.map((u,i)=>`<button class="th${i?'':' on'}" onclick="goSlide(${i})" aria-label="${i+1}"><img src="${esc(u)}" alt=""></button>`).join('')}</div>`:''}
-<div class="stage"><div class="track" id="tr">${imgs.length?imgs.map((u,i)=>`<div class="slide" onclick="openLb(${i})"><img src="${esc(u)}" alt="${esc(p.n)}"${i?' loading="lazy"':''}></div>`).join(''):`<div class="slide none">${I('box',80)}</div>`}</div>
+<div class="stage"><button class="hrt${getWish().includes(p.id)?' on':''}" data-w="${p.id}" onclick="toggleWish('${p.id}',event)" aria-label="${t('wish_add')}" title="${t('wish_add')}">${I('heart',18)}</button><div class="track" id="tr">${imgs.length?imgs.map((u,i)=>`<div class="slide" onclick="openLb(${i})"><img src="${esc(u)}" alt="${esc(p.n)}"${i?' loading="lazy"':''}></div>`).join(''):`<div class="slide none">${I('box',80)}</div>`}</div>
 ${imgs.length>1?`<button class="arr l" onclick="goSlide(cur()-1)" aria-label="Previous">${I('chevL')}</button><button class="arr r" onclick="goSlide(cur()+1)" aria-label="Next">${I('chevR')}</button><div class="dots" id="dots">${imgs.map((u,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}
 ${imgs.length?`<div class="zh">${I('zoom',14)}${t('zoom_hint')}</div>`:''}</div></div>
 <div class="info"><h1>${esc(p.n)}</h1>${p.rc?`<div class="rsum"><span class="stars">${stars(p.rating)}</span><b>${Number(p.rating).toFixed(1)}</b><a class="mu" href="#rvs">${t('rev_count',{n:p.rc})}</a></div>`:''}<div class="sk"><span>${t('sku')}: ${esc(p.sku)}</span><span>${esc(p.c)}</span></div>
-<div class="big">${money(p.p)}</div>
+<div class="big">${priceHtml(p)}</div>${p.old>p.p?`<div class="okc" style="margin:-6px 0 10px">${t('save_amt',{amt:money(p.old-p.p)})}</div>`:''}
 <div class="ln">${I('pin',18)}${t('delivery_sl')}</div><div class="ln">${I('truck',18)}${t('cod_avail')}</div>
 <div class="okc">${p.stock>0?t('stock_n',{n:p.stock}):t('out_of_stock')}</div>
 ${p.stock>0?`<label>${t('quantity')}</label><div class="qr"><button class="alt" onclick="qty(-1)" aria-label="-">−</button><input id="qv" type="number" min="1" max="${p.stock}" value="1" inputmode="numeric"><button class="alt" onclick="qty(1)" aria-label="+">+</button></div>
 <div class="btns"><button onclick="add(false)">${I('cart',18)}${t('add_to_cart')}</button><button class="dk" onclick="add(true)">${t('buy_now')}</button></div>`:''}
-<div class="shr"><button class="alt hrtb${getWish().includes(p.id)?' on':''}" data-w="${p.id}" onclick="toggleWish('${p.id}',event)">${I('heart',16)}${t('nav_wish')}</button><button class="alt" onclick="copyLink()">${I('link',16)}${t('copy_link')}</button><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(p.n+' - '+url)}">${I('chat',16)}WhatsApp</a>${navigator.share?`<button class="alt" onclick="nativeShare()">${I('share',16)}${t('share')}</button>`:''}</div></div></div>
+<div class="shr"><button class="alt" onclick="copyLink()">${I('link',16)}${t('copy_link')}</button><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(p.n+' - '+url)}">${I('chat',16)}WhatsApp</a>${navigator.share?`<button class="alt" onclick="nativeShare()">${I('share',16)}${t('share')}</button>`:''}</div></div></div>
 ${p.desc?`<section class="sec"><h3>${t('description')}</h3><div class="desc">${esc(p.desc)}</div></section>`:''}
 ${specs.length?`<section class="sec"><h3>${t('key_attrs')}</h3><div class="attrs">${specs.map(s=>`<div><small>${esc(s[0])}</small><b>${esc(s[1])}</b></div>`).join('')}</div></section>`:''}
 <section class="sec" id="rvs"><h3>${t('rev_title')}</h3><div id="rvb"></div></section>

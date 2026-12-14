@@ -1,8 +1,8 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#d4470d"><meta name="robots" content="noindex"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/style.css"><script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script></head><body><div id="hdr"></div>
-<main><div class="row tabs"><button id="t0" class="on" onclick="tab(0)">Dashboard</button><button id="t1" onclick="tab(1)">Products</button><button id="t2" onclick="tab(2)">Orders</button><button id="t3" onclick="tab(3)">Coupons</button><button id="t4" onclick="tab(4)">Reviews</button></div>
+<main><div class="row tabs"><button id="t0" class="on" onclick="tab(0)">Dashboard</button><button id="t1" onclick="tab(1)">Products</button><button id="t2" onclick="tab(2)">Orders</button><button id="t3" onclick="tab(3)">Coupons</button><button id="t4" onclick="tab(4)">Reviews</button><button id="t5" onclick="tab(5)">Customers</button><button id="t6" onclick="tab(6)">Settings</button></div>
 <div id="p0"><div id="dash"></div></div>
 <div id="p1" style="display:none"><div class="card"><h2 id="ft" style="font-size:18px">Add product</h2><input type="hidden" id="id">
-<div class="row"><div><label>Product name</label><input id="n"></div><div><label>Price (Rs.)</label><input id="pr" type="number" min="0"></div><div><label>Stock</label><input id="st" type="number" min="0"></div></div>
+<div class="row"><div><label>Product name</label><input id="n"></div><div><label>Price (Rs.)</label><input id="pr" type="number" min="0"></div><div><label>Old price (optional, shown crossed out)</label><input id="op" type="number" min="0"></div><div><label>Stock</label><input id="st" type="number" min="0"></div></div>
 <div class="row"><div><label>Category</label><input id="c" list="cl"><datalist id="cl"></datalist></div><div><label>SKU</label><input id="sku" disabled placeholder="Generated automatically when you save"></div></div>
 <label>Description</label><textarea id="d" rows="4" placeholder="What is this product? Materials, sizes, warranty, what is in the box..."></textarea>
 <label>Key attributes (one per line, like  Weight: 300g)</label><textarea id="sp" rows="3" placeholder="Weight: 300g&#10;Colour: Black"></textarea>
@@ -18,13 +18,20 @@
 <div class="row"><div><label>Minimum order in Rs. (optional)</label><input id="cm" type="number" min="0"></div><div><label>Max uses (0 = unlimited)</label><input id="cu" type="number" min="0"></div><div><label>Expires on (optional)</label><input id="ce" type="date"></div></div>
 <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ca" checked style="width:auto;margin:0"> Active</label><br>
 <button onclick="saveC()">Save coupon</button></div><div id="cl" style="margin-top:16px"></div></div>
-<div id="p4" style="display:none"><div id="rl"></div></div></main>
+<div id="p4" style="display:none"><div id="rl"></div></div>
+<div id="p5" style="display:none"><div class="acts" style="margin:0 0 12px"><button class="alt" onclick="exportCust()">Export customers (CSV)</button></div><div id="ul"></div></div>
+<div id="p6" style="display:none"><div class="card"><h2 style="font-size:18px">Store settings</h2>
+<label>Announcement bar (shown at the top of every page, leave empty to hide)</label><input id="sa" maxlength="200" placeholder="Free delivery on orders over Rs. 15,000">
+<div class="row"><div><label>Delivery fee (Rs.)</label><input id="sf" type="number" min="0"></div><div><label>Free delivery over (Rs., 0 = never free)</label><input id="so" type="number" min="0"></div></div>
+<div class="row"><div><label>Courier name</label><input id="sc"></div><div><label>Tracking page link (https://..., use {waybill} where the number goes)</label><input id="su"></div></div>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sx" style="width:auto;margin:0"> Pause new orders (customers see a message at checkout)</label><br>
+<button onclick="saveS()">Save settings</button></div></div></main>
 <script type="module" src="/js/app.js"></script><script type="module">
 const u=await ready;if(!u||!ISADMIN){alert('Admins only');location.href='/index.html'}
 const $=i=>document.getElementById(i);
 let PL=[],OL=[],IMG=[];
 $('dropi').innerHTML=I('upload',18);
-window.tab=n=>{[0,1,2,3,4].forEach(i=>{$('p'+i).style.display=i==n?'':'none';$('t'+i).className=i==n?'on':''});const f={0:loadD,2:loadO,3:loadC,4:loadR}[n];if(f)f()};
+window.tab=n=>{[0,1,2,3,4,5,6].forEach(i=>{$('p'+i).style.display=i==n?'':'none';$('t'+i).className=i==n?'on':''});const f={0:loadD,2:loadO,3:loadC,4:loadR,5:loadU,6:loadS}[n];if(f)f()};
 /* ---- photos: compress in the browser, upload on save ---- */
 const shrink=f=>new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const k=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);let q=.84,o=c.toDataURL('image/jpeg',q);while(o.length>1100000&&q>.4){q-=.12;o=c.toDataURL('image/jpeg',q)}res(o)};im.src=r.result};r.readAsDataURL(f)});
 const draw=()=>{$('ups').innerHTML=IMG.map((m,i)=>`<div class="im${i?'':' m'}"><img src="${esc(m.u||m.data)}" alt=""><button class="x" onclick="rmImg(${i})" aria-label="Remove photo">${I('x',14)}</button>${i?`<button class="s" onclick="mainImg(${i})" title="Make main photo" aria-label="Make main photo">${I('star',13)}</button>`:''}</div>`).join('')};
@@ -36,13 +43,13 @@ async function loadP(){PL=await api('/api/admin/products');
 $('cl').innerHTML=[...new Set(PL.map(p=>p.c))].map(c=>`<option value="${esc(c)}">`).join('');
 $('pl').innerHTML=PL.map((p,i)=>`<div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><span class="ci"><span class="cimg">${thumb(p,22)}</span><span><b>${esc(p.n)}</b> ${p.active?'':'<span class="status">Hidden</span>'}<br><span class="mu">${esc(p.sku)} · ${money(p.p)} · stock ${p.stock} · ${esc(p.c)}</span></span></span><span class="acts" style="margin:0"><button class="alt" onclick="cp('${esc(p.sku)}')">${I('link',15)}Copy link</button><a class="btn alt" target="_blank" href="/${esc(p.sku)}">${I('search',15)}View</a><button class="alt" onclick="edit(${i})">${I('edit',15)}Edit</button><button class="alt" onclick="del('${p.id}')" aria-label="Delete">${I('trash',15)}</button></span></div>`).join('')||'<p class="mu">No products yet</p>'}
 window.cp=async sku=>{const url=location.origin+'/'+sku;try{await navigator.clipboard.writeText(url)}catch(e){prompt('Copy this link',url)}toast('Link copied: '+url)};
-window.edit=i=>{const p=PL[i];$('id').value=p.id;$('n').value=p.n;$('pr').value=p.p;$('st').value=p.stock;$('c').value=p.c;$('sku').value=p.sku;$('d').value=p.desc||'';$('sp').value=p.specs||'';
+window.edit=i=>{const p=PL[i];$('id').value=p.id;$('n').value=p.n;$('pr').value=p.p;$('op').value=p.old||'';$('st').value=p.stock;$('c').value=p.c;$('sku').value=p.sku;$('d').value=p.desc||'';$('sp').value=p.specs||'';
 IMG=p.images.filter(x=>x.startsWith('/img/')).map(x=>({u:x}));$('lk').value=p.images.filter(x=>!x.startsWith('/img/')).join('\n');$('a').checked=p.active;$('ft').textContent='Edit product';draw();scrollTo(0,0)};
-window.clr=()=>{['id','n','pr','st','c','sku','d','sp','lk'].forEach(k=>$(k).value='');IMG=[];$('a').checked=true;$('ft').textContent='Add product';draw()};
+window.clr=()=>{['id','n','pr','op','st','c','sku','d','sp','lk'].forEach(k=>$(k).value='');IMG=[];$('a').checked=true;$('ft').textContent='Add product';draw()};
 window.save=async()=>{const b=$('sv');b.disabled=true;try{
 const out=[];for(const m of IMG){if(m.u)out.push(m.u);else out.push((await api('/api/admin/images',{method:'POST',body:{data:m.data}})).url)}
 const links=$('lk').value.split('\n').map(x=>x.trim()).filter(x=>/^https:\/\//.test(x));
-const r=await api('/api/admin/products',{method:'POST',body:{id:$('id').value||undefined,n:$('n').value,p:$('pr').value,stock:$('st').value,c:$('c').value,desc:$('d').value,specs:$('sp').value,images:[...out,...links],active:$('a').checked}});
+const r=await api('/api/admin/products',{method:'POST',body:{id:$('id').value||undefined,n:$('n').value,p:$('pr').value,old:$('op').value,stock:$('st').value,c:$('c').value,desc:$('d').value,specs:$('sp').value,images:[...out,...links],active:$('a').checked}});
 toast('Saved. SKU '+r.sku);clr();loadP()}catch(x){toast(x.message)}b.disabled=false};
 window.del=async i=>{if(!confirm('Delete this product and its photos?'))return;try{await api('/api/admin/products/'+i,{method:'DELETE'});loadP()}catch(x){toast(x.message)}};
 /* ---- orders ---- */
@@ -73,5 +80,12 @@ window.delC=async c=>{if(!confirm('Delete coupon '+c+'?'))return;try{await api('
 /* ---- reviews ---- */
 async function loadR(){const L=await api('/api/admin/reviews');$('rl').innerHTML=L.map(r=>`<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span><span class="stars">${stars(r.rating)}</span> <b>${esc(r.name)}</b> <span class="mu">on ${esc(r.product)} · ${new Date(r.createdAt).toLocaleDateString()}</span></span><button class="alt" onclick="delR('${esc(r.id)}')">${I('trash',15)}Delete</button></div>${r.text?`<div style="margin-top:6px;white-space:pre-line">${esc(r.text)}</div>`:''}</div>`).join('')||'<p class="mu">No reviews yet</p>'}
 window.delR=async id=>{if(!confirm('Delete this review?'))return;try{await api('/api/admin/reviews/'+encodeURIComponent(id),{method:'DELETE'});loadR()}catch(x){toast(x.message)}};
+/* ---- customers ---- */
+let UL=[];
+async function loadU(){try{UL=await api('/api/admin/customers');$('ul').innerHTML=UL.map(u=>`<div class="card" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px"><span><b>${esc(u.name||'(no name yet)')}</b><br><span class="mu">${esc(u.phone||'')} · ${esc(u.email||'')} · ${esc(u.city||'')}</span></span><span style="text-align:right"><b>${money(u.spent)}</b><br><span class="mu">${u.orders} orders${u.last?' · last '+new Date(u.last).toLocaleDateString():''}</span></span></div>`).join('')||'<p class="mu">No customers yet</p>'}catch(x){toast(x.message)}}
+window.exportCust=()=>{const cell=v=>{v=String(v??'').replace(/"/g,'""');return /^[=+\-@\t\r]/.test(v)?`"'${v}"`:`"${v}"`};const rows=[['Name','Phone','Email','City','Address','Orders','Total spent','Last order'],...UL.map(u=>[u.name,u.phone,u.email,u.city,u.address,u.orders,u.spent,u.last?new Date(u.last).toLocaleDateString('en-GB'):''])];const b=new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='customers.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+/* ---- settings ---- */
+async function loadS(){try{const s=await api('/api/admin/settings');$('sa').value=s.announce||'';$('sf').value=s.fee;$('so').value=s.freeOver;$('sc').value=s.courier||'';$('su').value=s.trackUrl||'';$('sx').checked=!!s.paused}catch(x){toast(x.message)}}
+window.saveS=async()=>{try{await api('/api/admin/settings',{method:'POST',body:{announce:$('sa').value,fee:$('sf').value,freeOver:$('so').value,courier:$('sc').value,trackUrl:$('su').value,paused:$('sx').checked}});toast('Settings saved. The shop uses them straight away.')}catch(x){toast(x.message)}};
 draw();loadP();tab(0);
 </script></body></html>

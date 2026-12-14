@@ -7,6 +7,7 @@
 <script type="module" src="/js/app.js"></script><script type="module">
 const u=await ready;if(!u)location.href='/login.html?next=/checkout.html';else if(!profileOK(PROFILE))location.href='/profile.html?next=/checkout.html';
 await loadProducts();if(!getCart().length)location.href='/cart.html';
+if(CFG.paused){document.querySelector('main').insertAdjacentHTML('afterbegin',`<div class="notice" style="border-color:var(--pr)">${I('x',20)}<span>${t('paused_msg')}</span></div>`);document.getElementById('pb').disabled=true}
 const pr=PROFILE||{};
 if(CFG.online){const o=document.createElement('option');o.value='Online Payment';o.textContent=t('pay_online');const sel=document.getElementById('pay');sel.insertBefore(o,sel.options[1]);sel.addEventListener('change',()=>{document.getElementById('payn').style.display=sel.value==='Online Payment'?'':'none'})}['name','phone','address','city'].forEach(k=>document.getElementById(k).value=pr[k]||'');
 const cp=await couponCheck(),sub=cartTotal(),disc=cp?cp.discount:0,net=sub-disc,f=fee(net);

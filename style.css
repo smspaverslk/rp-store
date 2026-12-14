@@ -234,3 +234,17 @@ label{font-size:13px;color:var(--mu)}
 .foot .fl{display:flex;gap:6px 18px;flex-wrap:wrap}
 
 .hrtb.on svg{fill:var(--pr);stroke:var(--pr)}
+
+/* ===== v5 ===== */
+.pc .hrt{display:none}
+.stage .hrt{top:10px;left:10px;right:auto;width:34px;height:34px;margin:0;z-index:3}
+.hrt{position:absolute;z-index:2;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.94);color:#1c1b19;border:1px solid var(--bd);padding:0;display:flex;align-items:center;justify-content:center}
+.wl{position:relative;display:flex}.wl .pc{flex:1;width:100%}
+.wlx{position:absolute;top:16px;right:16px;z-index:3;width:28px;height:28px;margin:0;padding:0;border-radius:50%;background:rgba(255,255,255,.94);color:#1c1b19;border:1px solid var(--bd);display:flex;align-items:center;justify-content:center}
+.wlx:hover{background:#fff}
+.bdgs{position:absolute;top:8px;left:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.bdgs .bdg{position:static}.bdg.sale{background:#c62828}.bdg.new{background:#2e7d32}
+s.old{color:var(--mu);font-weight:500;font-size:.78em;margin-left:4px}
+.big .old{font-size:18px;margin-left:8px}
+.ann{background:var(--soft);border:1px solid var(--bd);border-radius:8px;padding:9px 14px;margin-bottom:16px;font-size:14px;text-align:center}
+.rh{font-size:17px;margin:0 0 12px}#rec{margin-bottom:26px}
