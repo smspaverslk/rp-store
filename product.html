@@ -1,15 +1,15 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="icon" type="image/png" href="/favicon.png"><!--OG--><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/style.css"><script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script></head><body><div id="hdr"></div>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#d4470d"><meta name="description" content="RP Store - premium retail, delivered across Sri Lanka. Pay on delivery or by card."><!--OG--><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/style.css"><script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script></head><body><div id="hdr"></div>
 <main id="pg"></main>
 <div id="lb" class="lb" hidden><button class="lbx" onclick="closeLb()" aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button><button class="lbn l" onclick="lbGo(-1)" aria-label="Previous"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button><div class="lbs" id="lbs"><img id="lbi" alt=""></div><button class="lbn r" onclick="lbGo(1)" aria-label="Next"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button><div class="lbc" id="lbc"></div></div>
 <script type="module" src="/js/app.js"></script><script type="module">
 await ready;
 const $=id=>document.getElementById(id),pg=$('pg');
-const key=location.pathname.startsWith('/p/')?decodeURIComponent(location.pathname.slice(3)):(new URLSearchParams(location.search).get('sku')||'');
+const km=location.pathname.match(/^\/(?:p\/)?(RP-?[A-Za-z0-9]{6})\/?$/i),key=km?km[1]:(new URLSearchParams(location.search).get('sku')||'');
 let p=null;try{p=await api('/api/products/'+encodeURIComponent(key))}catch(e){}
 if(!p){pg.innerHTML=`<p class="mu">${t('not_found')}</p><a class="btn" href="/index.html">${t('nav_shop')}</a>`}
 else{
 await loadProducts();document.title=p.n+' | '+CFG.name;
-const imgs=p.images,url=location.origin+'/p/'+p.sku;
+const imgs=p.images,url=location.origin+'/'+p.sku;
 const specs=(p.specs||'').split('\n').map(l=>{const i=l.indexOf(':');return i>0?[l.slice(0,i).trim(),l.slice(i+1).trim()]:null}).filter(Boolean);
 const more=PRODUCTS.filter(x=>x.id!==p.id).sort((a,b)=>(b.c===p.c)-(a.c===p.c)).slice(0,4);
 pg.innerHTML=`<a class="back" href="/index.html">${I('chevL',18)}${t('nav_shop')}</a>
@@ -18,21 +18,30 @@ ${imgs.length>1?`<div class="thumbs">${imgs.map((u,i)=>`<button class="th${i?'':
 <div class="stage"><div class="track" id="tr">${imgs.length?imgs.map((u,i)=>`<div class="slide" onclick="openLb(${i})"><img src="${esc(u)}" alt="${esc(p.n)}"${i?' loading="lazy"':''}></div>`).join(''):`<div class="slide none">${I('box',80)}</div>`}</div>
 ${imgs.length>1?`<button class="arr l" onclick="goSlide(cur()-1)" aria-label="Previous">${I('chevL')}</button><button class="arr r" onclick="goSlide(cur()+1)" aria-label="Next">${I('chevR')}</button><div class="dots" id="dots">${imgs.map((u,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}
 ${imgs.length?`<div class="zh">${I('zoom',14)}${t('zoom_hint')}</div>`:''}</div></div>
-<div class="info"><h1>${esc(p.n)}</h1><div class="sk"><span>${t('sku')}: ${esc(p.sku)}</span><span>${esc(p.c)}</span></div>
+<div class="info"><h1>${esc(p.n)}</h1>${p.rc?`<div class="rsum"><span class="stars">${stars(p.rating)}</span><b>${Number(p.rating).toFixed(1)}</b><a class="mu" href="#rvs">${t('rev_count',{n:p.rc})}</a></div>`:''}<div class="sk"><span>${t('sku')}: ${esc(p.sku)}</span><span>${esc(p.c)}</span></div>
 <div class="big">${money(p.p)}</div>
 <div class="ln">${I('pin',18)}${t('delivery_sl')}</div><div class="ln">${I('truck',18)}${t('cod_avail')}</div>
 <div class="okc">${p.stock>0?t('stock_n',{n:p.stock}):t('out_of_stock')}</div>
 ${p.stock>0?`<label>${t('quantity')}</label><div class="qr"><button class="alt" onclick="qty(-1)" aria-label="-">−</button><input id="qv" type="number" min="1" max="${p.stock}" value="1" inputmode="numeric"><button class="alt" onclick="qty(1)" aria-label="+">+</button></div>
 <div class="btns"><button onclick="add(false)">${I('cart',18)}${t('add_to_cart')}</button><button class="dk" onclick="add(true)">${t('buy_now')}</button></div>`:''}
-<div class="shr"><button class="alt" onclick="copyLink()">${I('link',16)}${t('copy_link')}</button><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(p.n+' - '+url)}">${I('chat',16)}WhatsApp</a>${navigator.share?`<button class="alt" onclick="nativeShare()">${I('share',16)}${t('share')}</button>`:''}</div></div></div>
+<div class="shr"><button class="alt hrtb${getWish().includes(p.id)?' on':''}" data-w="${p.id}" onclick="toggleWish('${p.id}',event)">${I('heart',16)}${t('nav_wish')}</button><button class="alt" onclick="copyLink()">${I('link',16)}${t('copy_link')}</button><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(p.n+' - '+url)}">${I('chat',16)}WhatsApp</a>${navigator.share?`<button class="alt" onclick="nativeShare()">${I('share',16)}${t('share')}</button>`:''}</div></div></div>
 ${p.desc?`<section class="sec"><h3>${t('description')}</h3><div class="desc">${esc(p.desc)}</div></section>`:''}
 ${specs.length?`<section class="sec"><h3>${t('key_attrs')}</h3><div class="attrs">${specs.map(s=>`<div><small>${esc(s[0])}</small><b>${esc(s[1])}</b></div>`).join('')}</div></section>`:''}
+<section class="sec" id="rvs"><h3>${t('rev_title')}</h3><div id="rvb"></div></section>
 ${more.length?`<section class="sec"><h3>${t('more_products')}</h3><div class="grid">${more.map(card).join('')}</div></section>`:''}`;
 const qv=()=>$('qv'),tr=$('tr');
 window.qty=d=>{qv().value=Math.min(p.stock,Math.max(1,(+qv().value||1)+d))};
 window.add=buy=>{const n=Math.min(p.stock,Math.max(1,Math.floor(+qv().value||1)));if(!addQty(p.id,n))return;if(buy)location.href=me()?'/checkout.html':'/login.html?next=/checkout.html';else toast(t('added'))};
 window.copyLink=async()=>{try{await navigator.clipboard.writeText(url)}catch(e){const i=document.createElement('input');i.value=url;document.body.appendChild(i);i.select();document.execCommand('copy');i.remove()}toast(t('link_copied'))};
 window.nativeShare=()=>navigator.share({title:p.n,url}).catch(()=>{});
+/* reviews */
+window.pick=i=>{window.RV=i;document.querySelectorAll('#rp button').forEach((b,k)=>b.classList.toggle('on',k<i))};
+window.sendRev=async()=>{if(!window.RV)return toast(t('rev_pick'));try{await api('/api/reviews',{method:'POST',body:{pid:p.id,rating:window.RV,text:$('rt').value}});toast(t('rev_thanks'));window.RV=0;loadRev()}catch(e){toast(e.message)}};
+async function loadRev(){try{const r=await api('/api/products/'+encodeURIComponent(p.sku)+'/reviews');
+$('rvb').innerHTML=`<div class="rsum">${r.count?`<span class="stars">${stars(r.rating)}</span><b>${Number(r.rating).toFixed(1)}</b><span class="mu">${t('rev_count',{n:r.count})}</span>`:`<span class="mu">${t('rev_none')}</span>`}</div>`
++(r.canReview?`<div class="card" style="margin:14px 0"><b>${t('rev_write')}</b><div class="rpick" id="rp">${[1,2,3,4,5].map(i=>`<button type="button" class="alt" onclick="pick(${i})" aria-label="${i}">${I('star',22)}</button>`).join('')}</div><textarea id="rt" rows="3" maxlength="500" placeholder="${t('rev_ph')}"></textarea><button onclick="sendRev()">${t('rev_submit')}</button></div>`:(me()?`<p class="mu">${t('rev_only')}</p>`:''))
++r.reviews.map(x=>`<div class="rv"><span class="stars">${stars(x.rating)}</span> <b>${esc(x.name)}</b> <span class="mu">· ${t('rev_verified')} · ${new Date(x.createdAt).toLocaleDateString()}</span>${x.text?`<div>${esc(x.text)}</div>`:''}</div>`).join('')}catch(e){}}
+loadRev();
 /* gallery */
 window.cur=()=>tr?Math.round(tr.scrollLeft/tr.clientWidth):0;
 window.goSlide=i=>{if(!tr)return;i=(i+imgs.length)%imgs.length;tr.scrollTo({left:i*tr.clientWidth,behavior:'smooth'})};

@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#d4470d"><meta name="description" content="RP Store - premium retail, delivered across Sri Lanka. Pay on delivery or by card."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/style.css"><script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script></head><body><div id="hdr"></div>
+<main class="legal" id="lg"></main>
+<script type="module" src="/js/app.js"></script><script type="module">
+await ready;const $=document.getElementById.bind(document),wa=CFG.wa?'+'+CFG.wa.replace(/^(94)(\d{2})(\d{3})(\d{4})$/,'$1 $2 $3 $4'):'';const mail=CFG.email?`<a href="mailto:${esc(CFG.email)}">${esc(CFG.email)}</a>`:'';const wal=CFG.wa?`<a target="_blank" rel="noopener" href="https://wa.me/${esc(CFG.wa)}">WhatsApp ${wa}</a>`:'';const contact=[wal,mail].filter(Boolean).join(' or ');const N=esc(CFG.name);document.title='Terms & Conditions'+' | '+CFG.name;
+$('lg').innerHTML=`<h2>Terms &amp; Conditions</h2>
+<p>By placing an order with ${N} you agree to these terms.</p>
+<h3>Orders and prices</h3><p>All prices are in Sri Lankan rupees (LKR). An order is confirmed when we accept it. We may cancel an order if an item is out of stock or a price was shown by mistake, and we will tell you and refund anything you have paid.</p>
+<h3>Payment</h3><p>You can pay cash on delivery${CFG.online?', online by card':''} or by bank transfer. Card payments are processed by PayHere. We never see or store your card details.</p>
+<h3>Delivery</h3><p>We deliver by courier to the address you give us. Please make sure your address and phone number are correct. Delivery times are estimates and can change because of the courier or the weather. The delivery charge is shown before you place your order.</p>
+<h3>Returns and refunds</h3><p>Please read our <a href="/returns.html">Returns &amp; Refunds</a> page.</p>
+<h3>Product information</h3><p>We try to describe and photograph products accurately. Colours may look slightly different on your screen.</p>
+<h3>Your account</h3><p>You sign in with your Google account. Please keep your account secure. We may suspend accounts that misuse the store.</p>
+<h3>Liability</h3><p>To the extent the law allows, our liability for any order is limited to the amount you paid for it.</p>
+<h3>Law</h3><p>These terms are governed by the laws of Sri Lanka.</p>
+<h3>Contact</h3><p>${contact||'Use the contact details on our About page.'}</p>`;
+</script></body></html>
