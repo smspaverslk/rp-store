@@ -49,8 +49,8 @@ const app=express();
 app.set('trust proxy',1);
 app.use((q,s,n)=>{s.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'SAMEORIGIN','Referrer-Policy':'strict-origin-when-cross-origin'});n()});
 const hits=new Map();
-const limit=(max,ms=60000)=>(q,s,n)=>{const k=q.ip+q.path,now=Date.now(),a=(hits.get(k)||[]).filter(t=>now-t<ms);if(a.length>=max)return s.status(429).json({error:'Too many requests. Please wait a moment.'});a.push(now);hits.set(k,a);n()};
-setInterval(()=>{const now=Date.now();for(const [k,a] of hits)if(!a.some(t=>now-t<60000))hits.delete(k)},120000).unref();
+const limit=(max,ms=60000)=>(q,s,n)=>{const k=q.ip+q.path+ms,now=Date.now(),a=(hits.get(k)||[]).filter(t=>now-t<ms);if(a.length>=max)return s.status(429).json({error:'Too many requests. Please wait a moment.'});a.push(now);hits.set(k,a);n()};
+setInterval(()=>{const now=Date.now();for(const [k,a] of hits)if(!a.some(t=>now-t<3600000))hits.delete(k)},120000).unref();
 const jsonSmall=express.json({limit:'50kb'});
 app.use((q,s,n)=>q.path==='/api/admin/images'?n():jsonSmall(q,s,n));
 
@@ -147,18 +147,23 @@ async function cancelTx(t,ref,o,extra={}){
 }
 
 /* ---------- customer orders ---------- */
-app.post('/api/orders',need,limit(20),wrap(async(q,s)=>{
+const guestCap=(q,s,n)=>q.user?n():limit(5,3600000)(q,s,n); // visitors without an account: 5 orders per hour per address
+app.post('/api/orders',optAuth,guestCap,limit(20),wrap(async(q,s)=>{
   if(eff().paused)throw fail(400,'We are not taking new orders right now. Please check back soon.');
   const c=q.body.customer||{},cu={name:clean(c.name,80),phone:clean(c.phone,20),address:clean(c.address,200),city:clean(c.city,60),pay:['Cash on Delivery','Bank Transfer','Online Payment'].includes(c.pay)?c.pay:'Cash on Delivery',note:clean(c.note,200)};
   if(!cu.name||!cu.phone||!cu.address||!cu.city)throw fail(400,'Please fill in all details');
+  const ph=normPhone(cu.phone);if(!ph)throw fail(400,'Enter a valid mobile number, like 0771234567');cu.phone=ph;
+  const guest=!q.user,email=guest?clean(c.email,120).toLowerCase():(q.user.email||'');
+  if(email&&!/^\S+@\S+\.\S+$/.test(email))throw fail(400,'Enter a valid email address');cu.email=email;
   const online=cu.pay==='Online Payment';if(online&&!PH.on)throw fail(400,'Online payment is not available right now');
+  if(online&&!email)throw fail(400,'Please enter your email address to pay by card');
   const want=new Map();
   for(const i of (Array.isArray(q.body.items)?q.body.items:[]).slice(0,50)){const n=Math.min(99,Math.floor(+i.q)),id=String(i.id);if(n>0&&/^[a-z0-9]+$/i.test(id))want.set(id,(want.get(id)||0)+n)}
   if(!want.size)throw fail(400,'Your cart is empty');
   const code=normCode(q.body.coupon);
   const o=await db.runTransaction(async t=>{
     const ids=[...want.keys()],snaps=await Promise.all(ids.map(id=>t.get(P.doc(id)))),items=[],ups=[];
-    const cs=code?await t.get(C.doc(code)):null,prev=code?await t.get(O.where('uid','==',q.user.uid).where('coupon','==',code)):null;
+    const cs=code?await t.get(C.doc(code)):null,prev=code?await t.get(guest?O.where('customer.phone','==',cu.phone).where('coupon','==',code):O.where('uid','==',q.user.uid).where('coupon','==',code)):null;
     snaps.forEach((d,k)=>{if(!d.exists)throw fail(400,'A product is no longer available');const p=shape(d.data()),n=want.get(ids[k]);
       if(!p.active)throw fail(400,'A product is no longer available');
       if(p.stock<n)throw fail(400,`${p.n}: only ${p.stock} left in stock`);
@@ -169,8 +174,9 @@ app.post('/api/orders',need,limit(20),wrap(async(q,s)=>{
       discount=r.discount;t.update(cs.ref,{used:(c.used||0)+1})}
     ups.forEach(([ref,st])=>t.update(ref,{stock:st}));
     const net=sub-discount,fee=delivery(net);
-    const o={id:'ORD'+Date.now().toString().slice(-6)+crypto.randomInt(10,99),uid:q.user.uid,login:q.user.email||q.user.phone_number||q.user.uid,customer:cu,items,sub,discount,coupon:discount?code:'',fee,total:net+fee,status:'Placed',payStatus:online?'Pending':'',waSent:false,createdAt:Date.now()};
+    const o={id:'ORD'+Date.now().toString().slice(-6)+crypto.randomInt(10,99),uid:guest?'':q.user.uid,login:guest?'guest':(q.user.email||q.user.uid),claimToken:guest?crypto.randomBytes(12).toString('hex'):'',customer:cu,items,sub,discount,coupon:discount?code:'',fee,total:net+fee,status:'Placed',payStatus:online?'Pending':'',waSent:false,createdAt:Date.now()};
     t.set(O.doc(o.id),o);return o});
+  if(!guest){const pd=await U.doc(q.user.uid).get();if(!pd.exists)await U.doc(q.user.uid).set({name:cu.name,phone:cu.phone,address:cu.address,city:cu.city,email:q.user.email||'',updatedAt:Date.now()},{merge:true})}
   if(online){o.payForm=payForm(o,q,q.user)} // WhatsApp alert is sent once the payment is confirmed
   else{try{await sendWA(o);await O.doc(o.id).update({waSent:true});o.waSent=true}catch(e){console.error('WhatsApp failed:',e.message)}}
   s.json(o);
@@ -194,8 +200,8 @@ app.get('/api/orders',need,wrap(async(q,s)=>{
 /* ---------- PayHere online payment ---------- */
 function payForm(o,q,user){
   const base=(E.SITE_URL||`${q.protocol}://${q.get('host')}`).replace(/\/$/,''),amount=Number(o.total).toFixed(2),[first,...rest]=o.customer.name.split(/\s+/);
-  const fields={merchant_id:PH.id,return_url:`${base}/orders.html?new=${o.id}&paid=1`,cancel_url:`${base}/orders.html?new=${o.id}&cancelled=1`,notify_url:`${base}/api/payhere/notify`,
-    order_id:o.id,items:`${STORE} order ${o.id}`,currency:'LKR',amount,first_name:first,last_name:rest.join(' ')||first,email:user.email||'',phone:o.customer.phone,address:o.customer.address,city:o.customer.city,country:'Sri Lanka',custom_1:o.uid};
+  const fields={merchant_id:PH.id,return_url:`${base}${o.uid?'/orders.html?new=':'/thanks.html?id='}${o.id}&paid=1`,cancel_url:`${base}${o.uid?'/orders.html?new=':'/thanks.html?id='}${o.id}&cancelled=1`,notify_url:`${base}/api/payhere/notify`,
+    order_id:o.id,items:`${STORE} order ${o.id}`,currency:'LKR',amount,first_name:first,last_name:rest.join(' ')||first,email:(user&&user.email)||o.customer.email||'',phone:o.customer.phone,address:o.customer.address,city:o.customer.city,country:'Sri Lanka',custom_1:o.uid};
   fields.hash=md5u(PH.id+o.id+amount+'LKR'+md5u(PH.secret));
   return {action:PH.sandbox?'https://sandbox.payhere.lk/pay/checkout':'https://www.payhere.lk/pay/checkout',fields};
 }
@@ -225,6 +231,23 @@ app.post('/api/orders/:id/pay',need,wrap(async(q,s)=>{ // "Pay now" again for an
   if(o.uid!==q.user.uid)throw fail(403,'Not allowed');
   if(o.customer.pay!=='Online Payment'||o.payStatus==='Paid'||o.status==='Cancelled')throw fail(400,'This order cannot be paid online');
   s.json(payForm(o,q,q.user));
+}));
+
+/* ---------- guest orders: placed without an account, linked to Google later ---------- */
+const same=(a,b)=>{a=Buffer.from(String(a));b=Buffer.from(String(b));return a.length===b.length&&crypto.timingSafeEqual(a,b)};
+const guestOrder=async(id,token)=>{const d=await O.doc(String(id||'x')).get();if(!d.exists)throw fail(404,'Order not found');const o=d.data();
+  if(o.uid)throw fail(409,'This order is already linked to an account');if(!o.claimToken||!same(o.claimToken,token))throw fail(403,'Not allowed');return o};
+app.post('/api/guest/order/status',limit(60),wrap(async(q,s)=>{const o=await guestOrder(q.body.id,q.body.token);s.json({id:o.id,total:o.total,status:o.status,pay:o.customer.pay,payStatus:o.payStatus||''})}));
+app.post('/api/guest/order/pay',limit(20),wrap(async(q,s)=>{
+  if(!PH.on)throw fail(400,'Online payment is not available right now');
+  const o=await guestOrder(q.body.id,q.body.token);
+  if(o.customer.pay!=='Online Payment'||o.payStatus==='Paid'||o.status==='Cancelled')throw fail(400,'This order cannot be paid online');
+  s.json(payForm(o,q,null));
+}));
+app.post('/api/orders/claim',need,limit(20),wrap(async(q,s)=>{
+  const claimed=[];
+  for(const x of (Array.isArray(q.body.orders)?q.body.orders:[]).slice(0,20)){try{const o=await guestOrder(x.id,x.token);await O.doc(o.id).update({uid:q.user.uid,login:q.user.email||q.user.uid,claimToken:''});claimed.push(o.id)}catch(e){}}
+  s.json({claimed});
 }));
 
 /* ---------- invoice PDF ---------- */
@@ -365,6 +388,22 @@ app.get('/api/admin/customers',need,adm,wrap(async(q,s)=>{
   os.forEach(o=>{const a=agg[o.uid]||(agg[o.uid]={n:0,spent:0,last:0});a.n++;a.spent+=o.total;a.last=Math.max(a.last,o.createdAt)});
   s.json(us.map(d=>({id:d.id,...d.data(),orders:(agg[d.id]||{}).n||0,spent:(agg[d.id]||{}).spent||0,last:(agg[d.id]||{}).last||0})).sort((a,b)=>b.spent-a.spent));
 }));
+
+/* ---------- promotion banners (home page slider) ---------- */
+const BN=db.collection('banners'),okLink=u=>!u||/^\/(?!\/)[\w\-./?=&%#]*$/.test(u)||/^https:\/\/\S{4,300}$/.test(u);
+const bsort=a=>a.sort((x,y)=>(x.order||0)-(y.order||0));
+app.get('/api/banners',wrap(async(q,s)=>s.json(bsort((await BN.get()).docs.map(d=>d.data()).filter(b=>b.active)))));
+app.get('/api/admin/banners',need,adm,wrap(async(q,s)=>s.json(bsort((await BN.get()).docs.map(d=>d.data())))));
+app.post('/api/admin/banners',need,adm,wrap(async(q,s)=>{
+  const b=q.body||{},image=String(b.image||'').trim(),link=String(b.link||'').trim();
+  if(!okImg(image))throw fail(400,'Please upload a banner image');
+  if(!okLink(link))throw fail(400,'The link must start with / or https://');
+  const id=String(b.id||'')||'b'+crypto.randomBytes(4).toString('hex');if(!/^[a-z0-9]+$/i.test(id))throw fail(400,'Bad id');
+  const old=await BN.doc(id).get();if(old.exists&&old.data().image!==image)await dropImages([old.data().image]);
+  await BN.doc(id).set({id,image,title:clean(b.title,80),text:clean(b.text,160),btn:clean(b.btn,30),link,order:Math.round(+b.order||0),active:b.active!==false});
+  s.json({id});
+}));
+app.delete('/api/admin/banners/:id',need,adm,wrap(async(q,s)=>{const r=BN.doc(q.params.id),d=await r.get();if(d.exists){await dropImages([d.data().image]);await r.delete()}s.json({ok:true})}));
 
 /* ---------- search engines ---------- */
 app.get('/robots.txt',(q,s)=>s.type('text/plain').send(`User-agent: *\nDisallow: /admin.html\nDisallow: /api/\nSitemap: ${base(q)}/sitemap.xml\n`));

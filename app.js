@@ -44,6 +44,7 @@ link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><pa
 zoom:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>',
 pin:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
 edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',star:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+up:'<polyline points="18 15 12 9 6 15"/>',
 heart:'<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
 snow:'<line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/><line x1="19.1" y1="4.9" x2="4.9" y2="19.1"/>',
 user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
@@ -59,7 +60,13 @@ W.setCart=(c,bump)=>{ls.s(ck(),c);header();if(bump)document.querySelectorAll('.t
 W.cartCount=()=>getCart().reduce((a,i)=>a+i.q,0);
 W.cartTotal=()=>getCart().reduce((a,i)=>{const p=PRODUCTS.find(x=>x.id==i.id);return a+(p?p.p*i.q:0)},0);
 W.fee=sub=>sub&&!(CFG.freeOver&&sub>=CFG.freeOver)?CFG.fee:0;
-W.addCart=id=>{const p=PRODUCTS.find(x=>x.id==id),c=getCart(),i=c.find(x=>x.id==id);if(p&&(i?i.q:0)>=p.stock)return toast(t('no_stock'));i?i.q++:c.push({id,q:1});setCart(c,true);toast(t('added'))};
+
+/* little photo flies into the cart when something is added */
+W.fly=el=>{try{if(!el||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const r=el.getBoundingClientRect(),tg=document.querySelector('.top .cartb');if(!tg||!r.width)return;const c=tg.getBoundingClientRect(),f=el.cloneNode(true);f.removeAttribute('id');f.removeAttribute('loading');
+ Object.assign(f.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',margin:'0',zIndex:'95',pointerEvents:'none',borderRadius:'10px',objectFit:'cover',transition:'none'});document.body.appendChild(f);
+ const dx=c.left+c.width/2-(r.left+r.width/2),dy=c.top+c.height/2-(r.top+r.height/2);
+ f.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${dx*.5}px,${dy*.5-40}px) scale(.55)`,opacity:.9,offset:.5},{transform:`translate(${dx}px,${dy}px) scale(.08)`,opacity:.25}],{duration:700,easing:'cubic-bezier(.45,.05,.55,.95)'}).onfinish=()=>f.remove()}catch(e){}};
+W.addCart=id=>{const p=PRODUCTS.find(x=>x.id==id),c=getCart(),i=c.find(x=>x.id==id);if(p&&(i?i.q:0)>=p.stock)return toast(t('no_stock'));{const ev=window.event,cd=ev&&ev.target&&ev.target.closest&&ev.target.closest('.pc');fly(cd&&cd.querySelector('.pimg img'))}i?i.q++:c.push({id,q:1});setCart(c,true);toast(t('added'))};
 W.chg=(id,d)=>{let c=getCart();const i=c.find(x=>x.id==id),p=PRODUCTS.find(x=>x.id==id);if(d>0&&p&&i.q>=p.stock)return toast(t('no_stock'));i.q+=d;setCart(c.filter(x=>x.q>0));if(W.renderCart)renderCart()};
 W.api=async(p,o={})=>{const h={'Content-Type':'application/json'};if(auth.currentUser)h.Authorization='Bearer '+await auth.currentUser.getIdToken();
  const r=await fetch(p,{...o,headers:h,body:o.body?JSON.stringify(o.body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Error');return d};
@@ -86,7 +93,7 @@ function header(){const h=document.getElementById('hdr');if(!h)return;const u=au
  const L=(href,ic,key,x='')=>`<a href="${href}" ${pg==href?'class="on" aria-current="page"':''}>${I(ic)}<span>${t(key)}</span>${x}</a>`;
  h.innerHTML=`<aside class="side" id="side"><a class="logo" href="/index.html"><span class="lw"><img src="/logo-mark.png" alt="" width="36" height="33">${XMAS?HAT:''}</span><span>${esc(CFG.name)}</span></a><nav>${L('/index.html','home','nav_shop')}${L('/cart.html','cart','nav_cart',`<em class="tag">${cartCount()}</em>`)}${L('/wishlist.html','heart','nav_wish',getWish().length?`<em class="tag">${getWish().length}</em>`:'')}${u?L('/orders.html','box','nav_orders')+L('/profile.html','user','my_profile'):''}${ISADMIN?L('/admin.html','admin','nav_admin'):''}${u?`<a href="#" onclick="logout();return false">${I('logout')}<span>${t('nav_logout')}</span></a>`:L('/login.html','login','nav_login')}</nav></aside>
  <div class="top"><button class="icon burger" aria-label="Menu" onclick="document.getElementById('side').classList.toggle('open')">${I('menu')}</button>
- <label class="search">${I('search',18)}<input id="gq" type="search" placeholder="${t('search')}" value="${esc(W.GQ||'')}" oninput="onSearch(this.value)" onkeydown="if(event.key==='Enter'&&!window.draw)location.href='/index.html?q='+encodeURIComponent(this.value)"></label><span class="grow"></span>
+ <label class="search">${I('search',18)}<input id="gq" type="search" placeholder="${t('search')}" value="${esc(W.GQ||'')}" oninput="onSearch(this.value)" onblur="setTimeout(()=>{const x=document.getElementById('sug');if(x)x.hidden=true},180)" autocomplete="off" onkeydown="if(event.key==='Enter'&&!window.draw)location.href='/index.html?q='+encodeURIComponent(this.value)"><div class="sug" id="sug" hidden></div></label><span class="grow"></span>
  ${CFG.wa?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${esc(CFG.wa)}">${I('chat',18)}<span>${t('wa')}</span></a>`:''}
  <label class="lang" title="${t('lang')}">${I('globe',18)}<select aria-label="${t('lang')}" onchange="setLang(this.value)">${LANGS.map(l=>`<option value="${l[0]}" ${l[0]==LANG?'selected':''}>${l[1]}</option>`).join('')}</select></label>
  <button class="icon" aria-label="${t('theme')}" title="${t('theme')}" onclick="toggleTheme()">${I(dark?'sun':'moon')}</button>
@@ -95,24 +102,38 @@ function header(){const h=document.getElementById('hdr');if(!h)return;const u=au
  f.innerHTML=`<span>© ${new Date().getFullYear()} ${esc(CFG.name)}. ${t('rights')}</span><span class="fl"><a href="/terms.html">${t('f_terms')}</a><a href="/privacy.html">${t('f_privacy')}</a><a href="/returns.html">${t('f_returns')}</a><a href="/about.html">${t('f_about')}</a>${CFG.wa?`<a target="_blank" rel="noopener" href="https://wa.me/${esc(CFG.wa)}">${t('contact_wa')}</a>`:''}</span>`;
  let an=document.getElementById('ann');if(CFG.announce){if(!an){an=document.createElement('div');an.id='ann';an.className='ann';const mn=document.querySelector('main');if(mn)mn.prepend(an)}if(an)an.textContent=CFG.announce}else if(an)an.remove();
  document.title=CFG.name;applyI18n()}
-W.onSearch=v=>{W.GQ=v;if(W.draw)draw()};
+W.onSearch=async v=>{W.GQ=v;if(W.draw){draw();return}const el=document.getElementById('sug');if(!el)return;const q=v.trim().toLowerCase();
+ if(q.length<2){el.hidden=true;return}if(!PRODUCTS.length){try{await loadProducts()}catch(e){}}
+ const L=PRODUCTS.filter(p=>p.n.toLowerCase().includes(q)||p.sku.toLowerCase().includes(q)).slice(0,6);
+ el.innerHTML=L.length?L.map(p=>`<a href="/${esc(p.sku)}"><span class="cimg">${thumb(p,18)}</span><span>${esc(p.n)}<br><span class="mu">${money(p.p)}</span></span></a>`).join(''):`<div class="mu" style="padding:10px 14px">${t('search_none')}</div>`;el.hidden=false};
 W.ready=new Promise(res=>{let first=true;onAuthStateChanged(auth,async u=>{
  if(first){try{W.CFG={...CFG,...await (await fetch('/api/config')).json()}}catch(e){}}
  W.ISADMIN=false;
  if(u){const g=ls.g('cart_guest',[]);if(g.length){const c=getCart();g.forEach(x=>{const i=c.find(y=>y.id==x.id);i?i.q+=x.q:c.push(x)});ls.s(ck(),c);ls.s('cart_guest',[])}
   const gw=ls.g('wish_guest',[]);if(gw.length){const w=getWish();gw.forEach(x=>{if(!w.includes(x))w.push(x)});ls.s(wk(),w);ls.s('wish_guest',[])}
-  try{const m=await api('/api/me');W.ISADMIN=m.admin;W.PROFILE=m.profile||null}catch(e){}}else W.PROFILE=null;
+  try{const m=await api('/api/me');W.ISADMIN=m.admin;W.PROFILE=m.profile||null}catch(e){}
+  const gOrd=ls.g('guest_orders',[]);if(gOrd.length){try{const r=await api('/api/orders/claim',{method:'POST',body:{orders:gOrd}});ls.s('guest_orders',[]);if(r.claimed.length)toast(t('claim_ok'))}catch(e){}}}else W.PROFILE=null;
  header();if(first){first=false;res(u)}})});
 /* ---------- login ---------- */
 const EM={'auth/operation-not-allowed':'err_sms','auth/invalid-phone-number':'err_phone','auth/too-many-requests':'err_many','auth/popup-closed-by-user':'err_cancel','auth/cancelled-popup-request':'err_cancel','auth/unauthorized-domain':'err_domain','auth/network-request-failed':'err_net','auth/billing-not-enabled':'err_billing','auth/captcha-check-failed':'err_captcha','auth/invalid-app-credential':'err_captcha','auth/quota-exceeded':'err_quota'};
 const errMsg=e=>{console.error(e);const k=EM[e&&e.code];return k?t(k):(e&&e.message&&!/^Firebase/.test(e.message)?e.message:t('err_generic')+(e&&e.code?' ('+e.code+')':''))};
 const next=()=>{const n=new URLSearchParams(location.search).get('next');return n&&/^\/(?!\/)/.test(n)?n:'/index.html'};
-W.googleLogin=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());let m=null;try{m=await api('/api/me')}catch(e){}location.href=profileOK(m&&m.profile)?next():'/profile.html?next='+encodeURIComponent(next())}catch(e){toast(errMsg(e))}};
+W.googleLogin=async nx=>{try{await signInWithPopup(auth,new GoogleAuthProvider());let m=null;try{m=await api('/api/me')}catch(e){}const go=typeof nx==='string'&&/^\/(?!\/)/.test(nx)?nx:next();location.href=profileOK(m&&m.profile)?go:'/profile.html?next='+encodeURIComponent(go)}catch(e){toast(errMsg(e))}};
 W.nextUrl=next;
 W.me=()=>auth.currentUser;
 W.logout=async()=>{await signOut(auth);location.href='/index.html'};
 W.payNow=f=>{const fm=document.createElement('form');fm.method='POST';fm.action=f.action;for(const k in f.fields){const i=document.createElement('input');i.type='hidden';i.name=k;i.value=f.fields[k];fm.appendChild(i)}document.body.appendChild(fm);fm.submit()};
-W.placeOrder=async c=>{try{const o=await api('/api/orders',{method:'POST',body:{items:getCart(),customer:c,coupon:ls.g('coupon','')}});ls.s('prof_'+auth.currentUser.uid,c);ls.s(ck(),[]);ls.s('coupon','');if(o.payForm)return payNow(o.payForm);location.href='/orders.html?new='+o.id}catch(e){toast(errMsg(e))}};
+W.placeOrder=async c=>{try{const o=await api('/api/orders',{method:'POST',body:{items:getCart(),customer:c,coupon:ls.g('coupon','')}}),u=auth.currentUser;
+ if(u)ls.s('prof_'+u.uid,c);else{ls.s('guest_prof',c);if(o.claimToken){const g=ls.g('guest_orders',[]);g.push({id:o.id,token:o.claimToken});ls.s('guest_orders',g.slice(-20))}}
+ ls.s(ck(),[]);ls.s('coupon','');if(o.payForm)return payNow(o.payForm);location.href=u?'/orders.html?new='+o.id:'/thanks.html?id='+o.id}catch(e){toast(errMsg(e))}};
+
+
+/* click ripple on buttons */
+document.addEventListener('pointerdown',e=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const b=e.target.closest&&e.target.closest('button:not(:disabled):not(.hrt):not(.wlx):not(.arr):not(.lbn):not(.lbx):not(.icon):not(.up):not(.sarr),.btn');if(!b)return;
+ const r=b.getBoundingClientRect(),s=Math.max(r.width,r.height),sp=document.createElement('span');sp.className='rip';sp.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;b.classList.add('rp');b.appendChild(sp);setTimeout(()=>sp.remove(),650)});
+/* back to top */
+{const up=document.createElement('button');up.className='up';up.setAttribute('aria-label','Back to top');up.innerHTML=I('up',20);up.onclick=()=>scrollTo({top:0,behavior:'smooth'});document.body.appendChild(up);
+ addEventListener('scroll',()=>up.classList.toggle('show',scrollY>700),{passive:true})}
 
 /* ---------- Christmas snow (Dec 1 - Jan 6) ---------- */
 (function(){let off=false;try{off=localStorage.getItem('snow')==='off'}catch(e){}

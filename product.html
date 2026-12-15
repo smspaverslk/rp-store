@@ -32,7 +32,7 @@ ${specs.length?`<section class="sec"><h3>${t('key_attrs')}</h3><div class="attrs
 ${more.length?`<section class="sec"><h3>${t('more_products')}</h3><div class="grid">${more.map(card).join('')}</div></section>`:''}`;
 const qv=()=>$('qv'),tr=$('tr');
 window.qty=d=>{qv().value=Math.min(p.stock,Math.max(1,(+qv().value||1)+d))};
-window.add=buy=>{const n=Math.min(p.stock,Math.max(1,Math.floor(+qv().value||1)));if(!addQty(p.id,n))return;if(buy)location.href=me()?'/checkout.html':'/login.html?next=/checkout.html';else toast(t('added'))};
+window.add=buy=>{const n=Math.min(p.stock,Math.max(1,Math.floor(+qv().value||1)));if(!addQty(p.id,n))return;if(buy)location.href='/checkout.html';else{fly(document.querySelector('.slide img'));toast(t('added'))}};
 window.copyLink=async()=>{try{await navigator.clipboard.writeText(url)}catch(e){const i=document.createElement('input');i.value=url;document.body.appendChild(i);i.select();document.execCommand('copy');i.remove()}toast(t('link_copied'))};
 window.nativeShare=()=>navigator.share({title:p.n,url}).catch(()=>{});
 /* reviews */

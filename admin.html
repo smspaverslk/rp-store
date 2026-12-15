@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#d4470d"><meta name="robots" content="noindex"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/style.css"><script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script></head><body><div id="hdr"></div>
-<main><div class="row tabs"><button id="t0" class="on" onclick="tab(0)">Dashboard</button><button id="t1" onclick="tab(1)">Products</button><button id="t2" onclick="tab(2)">Orders</button><button id="t3" onclick="tab(3)">Coupons</button><button id="t4" onclick="tab(4)">Reviews</button><button id="t5" onclick="tab(5)">Customers</button><button id="t6" onclick="tab(6)">Settings</button></div>
+<main><div class="row tabs"><button id="t0" class="on" onclick="tab(0)">Dashboard</button><button id="t1" onclick="tab(1)">Products</button><button id="t2" onclick="tab(2)">Orders</button><button id="t3" onclick="tab(3)">Coupons</button><button id="t4" onclick="tab(4)">Reviews</button><button id="t5" onclick="tab(5)">Customers</button><button id="t6" onclick="tab(6)">Settings</button><button id="t7" onclick="tab(7)">Banners</button></div>
 <div id="p0"><div id="dash"></div></div>
 <div id="p1" style="display:none"><div class="card"><h2 id="ft" style="font-size:18px">Add product</h2><input type="hidden" id="id">
 <div class="row"><div><label>Product name</label><input id="n"></div><div><label>Price (Rs.)</label><input id="pr" type="number" min="0"></div><div><label>Old price (optional, shown crossed out)</label><input id="op" type="number" min="0"></div><div><label>Stock</label><input id="st" type="number" min="0"></div></div>
@@ -25,15 +25,22 @@
 <div class="row"><div><label>Delivery fee (Rs.)</label><input id="sf" type="number" min="0"></div><div><label>Free delivery over (Rs., 0 = never free)</label><input id="so" type="number" min="0"></div></div>
 <div class="row"><div><label>Courier name</label><input id="sc"></div><div><label>Tracking page link (https://..., use {waybill} where the number goes)</label><input id="su"></div></div>
 <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sx" style="width:auto;margin:0"> Pause new orders (customers see a message at checkout)</label><br>
-<button onclick="saveS()">Save settings</button></div></div></main>
+<button onclick="saveS()">Save settings</button></div></div>
+<div id="p7" style="display:none"><div class="card"><h2 style="font-size:18px">Promotion banner (home page slider)</h2><input type="hidden" id="bid">
+<label>Banner picture (a wide picture, about 1600 x 500 pixels, works best)</label><div class="ups" id="bimg"></div>
+<label class="drop"><input type="file" id="bfl" accept="image/*" hidden onchange="pickBanner(this.files)"><span id="bdrop"></span><span>Choose banner picture</span></label>
+<div class="row"><div><label>Headline (optional)</label><input id="bt" maxlength="80"></div><div><label>Small text (optional)</label><input id="bx" maxlength="160"></div></div>
+<div class="row"><div><label>Button text (optional)</label><input id="bb" maxlength="30" placeholder="Shop now"></div><div><label>Link when tapped (optional, like /RP-AB12CD or https://...)</label><input id="bl"></div><div><label>Order (1 is shown first)</label><input id="bo" type="number" value="1"></div></div>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="bac" checked style="width:auto;margin:0"> Show on the home page</label><br>
+<button onclick="saveB()">Save banner</button> <button class="alt" onclick="clrB()">Clear</button></div><div id="bls" style="margin-top:16px"></div></div></main>
 <script type="module" src="/js/app.js"></script><script type="module">
 const u=await ready;if(!u||!ISADMIN){alert('Admins only');location.href='/index.html'}
 const $=i=>document.getElementById(i);
 let PL=[],OL=[],IMG=[];
 $('dropi').innerHTML=I('upload',18);
-window.tab=n=>{[0,1,2,3,4,5,6].forEach(i=>{$('p'+i).style.display=i==n?'':'none';$('t'+i).className=i==n?'on':''});const f={0:loadD,2:loadO,3:loadC,4:loadR,5:loadU,6:loadS}[n];if(f)f()};
+window.tab=n=>{[0,1,2,3,4,5,6,7].forEach(i=>{$('p'+i).style.display=i==n?'':'none';$('t'+i).className=i==n?'on':''});const f={0:loadD,2:loadO,3:loadC,4:loadR,5:loadU,6:loadS,7:loadB}[n];if(f)f()};
 /* ---- photos: compress in the browser, upload on save ---- */
-const shrink=f=>new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const k=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);let q=.84,o=c.toDataURL('image/jpeg',q);while(o.length>1100000&&q>.4){q-=.12;o=c.toDataURL('image/jpeg',q)}res(o)};im.src=r.result};r.readAsDataURL(f)});
+const shrink=(f,mx=1100)=>new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);let q=.84,o=c.toDataURL('image/jpeg',q);while(o.length>1100000&&q>.4){q-=.12;o=c.toDataURL('image/jpeg',q)}res(o)};im.src=r.result};r.readAsDataURL(f)});
 const draw=()=>{$('ups').innerHTML=IMG.map((m,i)=>`<div class="im${i?'':' m'}"><img src="${esc(m.u||m.data)}" alt=""><button class="x" onclick="rmImg(${i})" aria-label="Remove photo">${I('x',14)}</button>${i?`<button class="s" onclick="mainImg(${i})" title="Make main photo" aria-label="Make main photo">${I('star',13)}</button>`:''}</div>`).join('')};
 window.rmImg=i=>{IMG.splice(i,1);draw()};
 window.mainImg=i=>{IMG.unshift(IMG.splice(i,1)[0]);draw()};
@@ -87,5 +94,16 @@ window.exportCust=()=>{const cell=v=>{v=String(v??'').replace(/"/g,'""');return 
 /* ---- settings ---- */
 async function loadS(){try{const s=await api('/api/admin/settings');$('sa').value=s.announce||'';$('sf').value=s.fee;$('so').value=s.freeOver;$('sc').value=s.courier||'';$('su').value=s.trackUrl||'';$('sx').checked=!!s.paused}catch(x){toast(x.message)}}
 window.saveS=async()=>{try{await api('/api/admin/settings',{method:'POST',body:{announce:$('sa').value,fee:$('sf').value,freeOver:$('so').value,courier:$('sc').value,trackUrl:$('su').value,paused:$('sx').checked}});toast('Settings saved. The shop uses them straight away.')}catch(x){toast(x.message)}};
+/* ---- promotion banners ---- */
+let BL=[],BI=null;
+$('bdrop').innerHTML=I('upload',18);
+const bdraw=()=>{$('bimg').innerHTML=BI?`<div class="im m" style="width:240px;height:76px"><img src="${esc(BI.u||BI.data)}" alt=""></div>`:''};
+window.pickBanner=async fs=>{const f=fs[0];if(!f)return;try{BI={data:await shrink(f,1600)}}catch(e){toast('Could not read that picture')}$('bfl').value='';bdraw()};
+async function loadB(){try{BL=await api('/api/admin/banners');$('bls').innerHTML=BL.map((b,i)=>`<div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><img src="${esc(b.image)}" alt="" style="width:150px;height:54px;object-fit:cover;border-radius:6px"><span style="flex:1"><b>${esc(b.title||'(picture only)')}</b> ${b.active?'':'<span class="status">Hidden</span>'}<br><span class="mu">Order ${b.order||0}${b.link?' · '+esc(b.link):''}</span></span><span class="acts" style="margin:0"><button class="alt" onclick="editB(${i})">${I('edit',15)}Edit</button><button class="alt" onclick="delB('${esc(b.id)}')" aria-label="Delete">${I('trash',15)}</button></span></div>`).join('')||'<p class="mu">No banners yet. The home page shows the default welcome banner until you add one.</p>'}catch(x){toast(x.message)}}
+window.editB=i=>{const b=BL[i];$('bid').value=b.id;BI={u:b.image};$('bt').value=b.title||'';$('bx').value=b.text||'';$('bb').value=b.btn||'';$('bl').value=b.link||'';$('bo').value=b.order||1;$('bac').checked=b.active;bdraw();scrollTo(0,0)};
+window.clrB=()=>{['bid','bt','bx','bb','bl'].forEach(k=>$(k).value='');$('bo').value=1;$('bac').checked=true;BI=null;bdraw()};
+window.saveB=async()=>{if(!BI)return toast('Please choose a banner picture');try{let img=BI.u;if(!img)img=(await api('/api/admin/images',{method:'POST',body:{data:BI.data}})).url;
+await api('/api/admin/banners',{method:'POST',body:{id:$('bid').value||undefined,image:img,title:$('bt').value,text:$('bx').value,btn:$('bb').value,link:$('bl').value,order:$('bo').value,active:$('bac').checked}});toast('Banner saved. It is on the home page now.');clrB();loadB()}catch(x){toast(x.message)}};
+window.delB=async id=>{if(!confirm('Delete this banner?'))return;try{await api('/api/admin/banners/'+encodeURIComponent(id),{method:'DELETE'});loadB()}catch(x){toast(x.message)}};
 draw();loadP();tab(0);
 </script></body></html>

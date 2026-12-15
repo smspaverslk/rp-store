@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RP Store</title><link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="robots" content="noindex"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#d4470d"><meta name="description" content="RP Store - premium retail, delivered across Sri Lanka. Pay on delivery or by card."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/style.css"><script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script></head><body><div id="hdr"></div>
+<main class="narrow" style="max-width:560px"><div class="card" id="th"></div></main>
+<script type="module" src="/js/app.js"></script><script type="module">
+const u=await ready;
+const qs=new URLSearchParams(location.search),id=qs.get('id')||'',PD=qs.get('paid'),CN=qs.get('cancelled');
+if(u)location.href='/orders.html'+(id?'?new='+encodeURIComponent(id):'');
+else{
+const tok=(ls.g('guest_orders',[]).find(x=>x.id===id)||{}).token||'',el=document.getElementById('th');let tries=0;
+window.payAgain=async()=>{try{payNow(await api('/api/guest/order/pay',{method:'POST',body:{id,token:tok}}))}catch(e){toast(e.message)}};
+async function load(){let st=null;try{if(tok)st=await api('/api/guest/order/status',{method:'POST',body:{id,token:tok}})}catch(e){}
+const online=st&&st.pay==='Online Payment',paid=st&&st.payStatus==='Paid',wait=online&&!paid&&PD&&!CN;
+el.innerHTML=`<div style="text-align:center;margin-bottom:8px"><div class="tick">${I('check',34)}</div><h2 style="margin:12px 0 4px">${t('thanks_title')}</h2></div>
+<div class="line"><span>${t('thanks_id')}</span><b>${esc(id)}</b></div>${st?`<div class="line"><span>${t('total')}</span><b>${money(st.total)}</b></div>`:''}
+${online?`<div class="line"><span>${t('payment')}</span><span class="status">${t(paid?'pay_paid':CN?'pay_cancelled':'pay_pending')}</span></div>`:''}
+${wait?`<p class="mu">${t('pay_confirming')}</p>`:''}${online&&!paid&&CN?`<p class="mu">${t('pay_retry')}</p>`:''}
+${online&&!paid&&!wait&&tok?`<div class="acts"><button onclick="payAgain()">${I('cart',16)}${t('pay_now')}</button></div>`:''}
+<p class="mu" style="margin:16px 0 12px">${t('thanks_contact')}</p>
+<div class="notice"><span>${t('thanks_signin')}</span></div>
+<button class="wide" onclick="googleLogin('/orders.html')">${t('guest_google')}</button>`;
+if(wait&&tries++<8)setTimeout(load,3000)}
+load()}
+</script></body></html>
